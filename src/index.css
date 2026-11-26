@@ -104,37 +104,6 @@
 }
 
 @layer base {
-  .high-contrast {
-    --bg-color: #ffffff;
-    --text-color: #000000;
-    --heading-color: #000000;
-    --accent-color: #000000;
-    --border-color: #000000;
-    --muted-text: #000000;
-    --deep-bg: #ffffff;
-  }
-
-  .high-contrast * {
-    text-shadow: none !important;
-    box-shadow: none !important;
-    border-color: var(--border-color) !important;
-  }
-
-  .high-contrast .text-gold-500,
-  .high-contrast .text-gold-400 {
-    color: var(--accent-color) !important;
-  }
-
-  .high-contrast .bg-gold-500 {
-    background-color: var(--accent-color) !important;
-  }
-
-  .high-contrast select {
-    background-color: black !important;
-    color: white !important;
-    border: 1px solid white !important;
-  }
-
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
@@ -247,11 +216,6 @@
   ::selection {
     background-color: var(--accent-color);
     color: var(--bg-color);
-  }
-
-  .high-contrast :focus {
-    outline: 3px solid var(--accent-color) !important;
-    outline-offset: 4px !important;
   }
 }
 

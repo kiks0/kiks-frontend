@@ -13,7 +13,6 @@ const IconInsta = () => <svg xmlns="http://www.w-equiv.org/2000/svg" width="18" 
 const Footer = () => {
   const { t, i18n } = useTranslation();
   const dispatch = useDispatch();
-  const [isHighContrast, setIsHighContrast] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [regionSearch, setRegionSearch] = useState('');
   const [selectedLocation, setSelectedLocation] = useState(localStorage.getItem('location_name') || 'India');
@@ -37,14 +36,6 @@ const Footer = () => {
     };
     fetchLatestCollection();
   }, []);
-
-  useEffect(() => {
-    if (isHighContrast) {
-      document.body.classList.add('high-contrast');
-    } else {
-      document.body.classList.remove('high-contrast');
-    }
-  }, [isHighContrast]);
 
   // Lock background smooth scrolling when modals are open
   useEffect(() => {
@@ -82,14 +73,6 @@ const Footer = () => {
           <h4 className="text-black text-[11px] font-black md:font-bold uppercase tracking-[0.2em] mb-4 md:mb-8 leading-none">{t('footer.explore')}</h4>
           <ul className="space-y-3 md:space-y-6">
             <li><Link to={`/collection/${latestCollectionSlug}?view=products`} className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">{t('footer.links.new')}</Link></li>
-            <li>
-              <div className="flex items-center justify-center md:justify-start space-x-4">
-                <span className="text-[12px] md:text-[11px] text-black/60 font-medium normal-case">{t('footer.high_contrast')}</span>
-                <button onClick={() => setIsHighContrast(!isHighContrast)} className={`w-8 h-4 rounded-full relative focus:outline-none flex items-center transition-colors duration-300 ${isHighContrast ? 'bg-black' : 'bg-neutral-200'}`}>
-                  <div className={`w-3 h-3 rounded-full absolute top-[2px] transition-all duration-300 ${isHighContrast ? 'bg-white left-[18px]' : 'bg-white left-[2px]'}`}></div>
-                </button>
-              </div>
-            </li>
           </ul>
         </div>
 
