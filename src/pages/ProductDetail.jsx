@@ -1311,7 +1311,7 @@ const ProductDetail = () => {
                                         <p className="text-[9px] md:text-[10px] tracking-[0.2em] sm:tracking-[0.3em] text-black/50 uppercase leading-relaxed max-w-md mx-auto">
                                             {reviewEligibilityReason === 'already_reviewed'
                                                 ? 'You have already submitted a review for this creation. You can edit or remove your review in the list below.'
-                                                : 'Reviews are reserved exclusively for patrons who have purchased and received this creation.'}
+                                                : 'Reviews are reserved exclusively for customers who have purchased and received this creation.'}
                                         </p>
                                     </div>
                                 )
@@ -1321,7 +1321,7 @@ const ProductDetail = () => {
                                         Purchase Required
                                     </p>
                                     <p className="text-[9px] md:text-[10px] tracking-[0.2em] sm:tracking-[0.3em] text-black/50 uppercase leading-relaxed max-w-md mx-auto mb-6">
-                                        Reviews are reserved exclusively for patrons who have purchased and received this creation from our store.
+                                        Reviews are reserved exclusively for customers who have purchased and received this creation from our store.
                                     </p>
                                     <Link
                                         to="/login"
