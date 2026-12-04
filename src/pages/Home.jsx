@@ -986,7 +986,7 @@ const Home = () => {
                             className="relative block aspect-[3/4] overflow-hidden border border-black/10 p-2 bg-black/[0.02]"
                         >
                             <img
-                                src="https://res.cloudinary.com/dprxiz6os/image/upload/v1791258631/kiks_general/kiks-1791258628195-453497875_ltoizt.png"
+                                src="https://res.cloudinary.com/vl2wprzs/image/upload/v1796368980/kiks_general/kiks-1796368976862-357869721_od88dy.png"
                                 loading="lazy"
                                 width="600"
                                 height="800"
