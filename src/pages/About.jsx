@@ -82,7 +82,7 @@ const About = () => {
                             className="relative aspect-[3/4] md:aspect-[4/5] overflow-hidden bg-zinc-50 border border-black/5"
                         >
                             <img 
-                                src="https://res.cloudinary.com/dprxiz6os/image/upload/v1778429853/kiks_general/kiks-1778429852010-758699176_xco2ys.jpg" 
+                                src="https://res.cloudinary.com/vl2wprzs/image/upload/v1796369782/kiks_blogs/the-prestige-collection-by-kiks-ultra-luxury-three-fragrances-unisex-perfume-perfume-for-men/kiks-1796369779167-133368086_jg3ooz.png" 
                                 alt="KIKS Scent Design" 
                                 className="w-full h-full object-cover grayscale brightness-105"
                             />
@@ -142,7 +142,7 @@ const About = () => {
                          >
                             <div className="relative aspect-square md:aspect-[4/3] overflow-hidden shadow-2xl border border-black/5">
                                 <img 
-                                    src="https://res.cloudinary.com/dprxiz6os/image/upload/v1778389428/kiks_general/kiks-1778389426960-514260214_cpag5g.webp" 
+                                    src="https://res.cloudinary.com/vl2wprzs/image/upload/v1793528889/kiks_blogs/kiks-1785171044549-756686608_pk9di4.webp" 
                                     alt="Scent Alchemy" 
                                     className="w-full h-full object-cover grayscale contrast-110"
                                 />
