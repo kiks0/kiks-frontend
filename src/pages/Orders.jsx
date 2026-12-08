@@ -89,6 +89,32 @@ const Orders = () => {
         return 'text-black/40 border-black/10 bg-black/5';
     };
 
+    const getOrderEstimatedDelivery = (order) => {
+        const statusNorm = (order?.status || '').toLowerCase().trim();
+        if (
+            statusNorm === 'payment pending' ||
+            statusNorm.includes('deliver') ||
+            statusNorm.includes('cancel') ||
+            statusNorm.includes('return') ||
+            statusNorm.includes('refund') ||
+            statusNorm.includes('abandon') ||
+            statusNorm.includes('fail') ||
+            statusNorm.includes('complete')
+        ) {
+            return null;
+        }
+        if (order?.estimated_delivery_text) return order.estimated_delivery_text;
+        if (!order?.created_at) return null;
+
+        const est = new Date(new Date(order.created_at).getTime() + 5 * 86400000);
+        if (est.getDay() === 0) est.setDate(est.getDate() + 1);
+        return est.toLocaleDateString('en-IN', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short'
+        });
+    };
+
     return (
         <div className="bg-white min-h-screen text-black pt-20 md:pt-36 pb-10 md:pb-40 font-sans">
             <SEO title="Your Orders" noindex />
@@ -143,23 +169,32 @@ const Orders = () => {
                                     className="p-4 sm:p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 cursor-pointer select-none bg-neutral-50/60 hover:bg-neutral-100/50 transition-colors"
                                     onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
                                 >
-                                    <div className="grid grid-cols-3 md:flex md:flex-row md:items-center gap-2 sm:gap-6 md:gap-12">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 md:flex md:flex-row md:items-center gap-3 sm:gap-6 md:gap-10">
                                         <div className="space-y-1">
                                             <p className="text-[8px] md:text-[9px] tracking-widest font-bold text-neutral-400 uppercase">Order ID</p>
                                             <p className="text-[12px] sm:text-[13px] font-serif font-semibold text-black tracking-wider">#{order.id.toString().padStart(6, '0')}</p>
                                         </div>
-                                        <div className="space-y-1 text-center md:text-left">
+                                        <div className="space-y-1 text-right sm:text-left">
                                             <p className="text-[8px] md:text-[9px] tracking-widest font-bold text-neutral-400 uppercase">Ordered on</p>
                                             <p className="text-[11px] sm:text-xs font-sans text-neutral-700 font-medium tracking-wider">
                                                 {new Date(order.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                                             </p>
                                         </div>
-                                        <div className="space-y-1 text-right md:text-left">
+                                        <div className="space-y-1 text-left">
                                             <p className="text-[8px] md:text-[9px] tracking-widest font-bold text-neutral-400 uppercase">Total Amount</p>
                                             <p className="text-[12px] sm:text-[13px] font-bold tracking-wider text-black">
                                                 {formatCurrency(order.total_amount, activeCurrency, rates, symbols)}
                                             </p>
                                         </div>
+                                        {getOrderEstimatedDelivery(order) && (
+                                            <div className="space-y-1 text-right sm:text-left">
+                                                <p className="text-[8px] md:text-[9px] tracking-widest font-bold text-neutral-400 uppercase">Expected Delivery</p>
+                                                <div className="text-[11px] sm:text-xs font-semibold tracking-wider text-black flex items-center justify-end sm:justify-start gap-1">
+                                                    <Truck size={12} className="text-black/70 shrink-0" />
+                                                    <span>Get it by {getOrderEstimatedDelivery(order)}</span>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="flex items-center justify-between md:justify-end gap-3 pt-3 md:pt-0 border-t md:border-none border-neutral-200/60">
@@ -235,6 +270,14 @@ const Orders = () => {
                                                                 <p className="text-xs text-neutral-600 leading-relaxed font-sans">
                                                                     {order.shipping_address}
                                                                 </p>
+                                                                {getOrderEstimatedDelivery(order) && (
+                                                                    <div className="pt-2 mt-2 border-t border-neutral-200/80 flex items-center gap-2 text-xs text-black">
+                                                                        <Truck size={14} strokeWidth={1.6} className="text-black/75 shrink-0" />
+                                                                        <span>
+                                                                            Get it by <span className="font-semibold">{getOrderEstimatedDelivery(order)}</span>
+                                                                        </span>
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>

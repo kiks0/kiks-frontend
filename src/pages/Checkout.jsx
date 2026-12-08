@@ -31,6 +31,7 @@ import { getFullImageUrl } from '../utils/url';
 import SEO from '../components/SEO';
 import { clearCart, setCart } from '../store/cartSlice';
 import { formatCurrency } from '../utils/currency';
+import { estimateDeliveryFallback } from '../utils/deliveryFallback';
 import ActionLoader from '../components/ActionLoader';
 import { trackPurchase } from '../utils/analytics';
 import { logClientActivity } from '../utils/clientLogger';
@@ -91,12 +92,18 @@ const Checkout = () => {
     // Dynamic UPI / Wallets Prepaid Discount State
     const [upiSettings, setUpiSettings] = useState({ enabled: true, percent: 5 });
     const [partialCodSettings, setPartialCodSettings] = useState({ enabled: true, percent: 30 });
+    const [deliverySettings, setDeliverySettings] = useState({ enabled: true });
+    const [checkoutDeliveryEstimate, setCheckoutDeliveryEstimate] = useState(null);
 
     useEffect(() => {
         fetch(`${API_URL}/api/settings`)
             .then(res => res.json())
             .then(data => {
                 if (data) {
+                    setDeliverySettings({
+                        ...data,
+                        enabled: data.delivery_estimator_enabled !== undefined ? Boolean(data.delivery_estimator_enabled) : true
+                    });
                     setUpiSettings({
                         enabled: data.upi_discount_enabled !== undefined ? Boolean(data.upi_discount_enabled) : true,
                         percent: data.upi_discount_percent !== undefined ? Number(data.upi_discount_percent) : 5
@@ -245,6 +252,47 @@ const Checkout = () => {
         const timer = setTimeout(detectLocation, 300);
         return () => clearTimeout(timer);
     }, [formData.pincode]);
+
+    // Calculate Expected Delivery Time whenever a valid 6-digit Indian pincode is entered/pre-filled
+    useEffect(() => {
+        let active = true;
+        const cleanPin = String(formData.pincode || '').trim();
+        if (!deliverySettings.enabled || !/^[1-9]\d{5}$/.test(cleanPin) || pincodeError) {
+            setCheckoutDeliveryEstimate(null);
+            return;
+        }
+        const fetchEstimate = async () => {
+            try {
+                const res = await fetch(`${API_URL}/api/settings/delivery-estimate/${cleanPin}`);
+                const data = await res.json().catch(() => null);
+                if (!active) return;
+                if (res.ok && data?.valid && data.enabled !== false) {
+                    setCheckoutDeliveryEstimate(data);
+                    try { localStorage.setItem('kiks_delivery_pincode', cleanPin); } catch {}
+                    return;
+                }
+                if (res.status === 400 && data && data.valid === false) {
+                    setCheckoutDeliveryEstimate(null);
+                    return;
+                }
+                const fallback = await estimateDeliveryFallback(cleanPin, deliverySettings);
+                if (active && fallback.valid) {
+                    setCheckoutDeliveryEstimate(fallback);
+                    try { localStorage.setItem('kiks_delivery_pincode', cleanPin); } catch {}
+                }
+            } catch {
+                try {
+                    const fallback = await estimateDeliveryFallback(cleanPin, deliverySettings);
+                    if (active && fallback.valid) {
+                        setCheckoutDeliveryEstimate(fallback);
+                        try { localStorage.setItem('kiks_delivery_pincode', cleanPin); } catch {}
+                    }
+                } catch {}
+            }
+        };
+        const t = setTimeout(fetchEstimate, 350);
+        return () => { active = false; clearTimeout(t); };
+    }, [formData.pincode, pincodeError, deliverySettings]);
 
     // Integrity Guard: Check if manual changes conflict with pincode
     useEffect(() => {
@@ -720,6 +768,9 @@ const Checkout = () => {
                 customer_email: formData.email,
                 customer_phone: formData.phone,
                 shipping_address: `${formData.houseNo}, ${formData.area}, ${formData.landmark}, ${formData.city}, ${formData.state}, ${formData.country} - ${formData.pincode}`,
+                shipping_pincode: formData.pincode,
+                estimated_delivery_text: checkoutDeliveryEstimate?.delivery_by_text || null,
+                estimated_delivery_date: checkoutDeliveryEstimate?.max_date || null,
                 total_amount: finalTotal,
                 prepaid_discount: upiDiscountAmount,
                 amount_paid: isPartialSelected ? amountOnline : finalTotal,
@@ -960,6 +1011,15 @@ const Checkout = () => {
                                                 {fieldErrors.pincode && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.pincode}</p>}
                                             </div>
                                         </div>
+
+                                        {deliverySettings.enabled && checkoutDeliveryEstimate && !pincodeError && (
+                                            <div className="flex items-center gap-2 text-[13px] tracking-[0.02em] font-normal text-black pt-1">
+                                                <Truck size={15} strokeWidth={1.6} className="text-black/75 shrink-0" />
+                                                <span>
+                                                    Get it by <span className="font-semibold">{checkoutDeliveryEstimate.delivery_by_text || checkoutDeliveryEstimate.estimated_date_text?.split('–')?.pop()?.trim()}</span> - {checkoutDeliveryEstimate.pincode}
+                                                </span>
+                                            </div>
+                                        )}
 
                                         <div className="pt-10 border-t border-black/5 space-y-6">
                                             <div className="relative group">
@@ -1289,6 +1349,17 @@ const Checkout = () => {
                                             <span className="text-[9px] tracking-[0.3em] uppercase">On Delivery (70%)</span>
                                             <span className="text-[11px] font-semibold tracking-widest">{formatCurrency(amountCOD, activeCurrency, rates, symbols)}</span>
                                         </div>
+                                    </div>
+                                )}
+                                {deliverySettings.enabled && checkoutDeliveryEstimate && !pincodeError && (
+                                    <div className="flex justify-between items-center text-black pt-2">
+                                        <span className="text-[10px] tracking-[0.3em] uppercase flex items-center gap-1.5">
+                                            <Truck size={12} strokeWidth={1.6} className="text-black/70" />
+                                            Expected Delivery
+                                        </span>
+                                        <span className="text-[11px] font-semibold tracking-wider text-black">
+                                            Get it by {checkoutDeliveryEstimate.delivery_by_text || checkoutDeliveryEstimate.estimated_date_text?.split('–')?.pop()?.trim()}
+                                        </span>
                                     </div>
                                 )}
                                 <div className="flex justify-between items-center pt-6 sm:pt-8 border-t border-black/20">
