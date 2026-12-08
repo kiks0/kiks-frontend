@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Heart, ArrowLeft, Loader2, Sparkles, Droplets, Wind, Zap, Truck, ChevronDown, ChevronUp, Star, Trash2, Camera, X } from 'lucide-react';
+import { estimateDeliveryFallback } from '../utils/deliveryFallback';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { addToCart } from '../store/cartSlice';
@@ -103,15 +104,135 @@ const ProductDetail = () => {
     const [activeImage, setActiveImage] = useState(null);
     const [images, setImages] = useState([]);
 
-    // Calculate Estimated Delivery Time (5 days from today)
-    const deliveryDate = new Date();
-    deliveryDate.setDate(deliveryDate.getDate() + 5);
-    const formattedDeliveryDate = deliveryDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    // Pincode Delivery Estimator States
+    const [deliveryEstimatorEnabled, setDeliveryEstimatorEnabled] = useState(true);
+    const [siteDeliverySettings, setSiteDeliverySettings] = useState({});
+    const [pincodeInput, setPincodeInput] = useState(() => {
+        try { return localStorage.getItem('kiks_delivery_pincode') || ''; } catch { return ''; }
+    });
+    const [deliveryEstimate, setDeliveryEstimate] = useState(null);
+    const [checkingPincode, setCheckingPincode] = useState(false);
+    const [pincodeErr, setPincodeErr] = useState('');
+    const pincodeInputRef = useRef(null);
+
+    const checkDeliveryPincode = async (rawCode, settingsOverride = siteDeliverySettings) => {
+        const cleanCode = String(rawCode || '').replace(/\D/g, '').slice(0, 6);
+        if (!/^[1-9]\d{5}$/.test(cleanCode)) {
+            setDeliveryEstimate(null);
+            setPincodeErr('Please enter a valid 6-digit Indian pincode.');
+            return;
+        }
+        setCheckingPincode(true);
+        setPincodeErr('');
+        try {
+            const res = await fetch(`${API_URL}/api/settings/delivery-estimate/${cleanCode}`);
+            const data = await res.json().catch(() => null);
+
+            if (res.ok && data?.valid) {
+                setDeliveryEstimatorEnabled(data.enabled !== false);
+                if (data.enabled !== false) {
+                    setDeliveryEstimate(data);
+                    try { localStorage.setItem('kiks_delivery_pincode', cleanCode); } catch {}
+                } else {
+                    setDeliveryEstimate(null);
+                }
+                return;
+            }
+
+            // If backend explicitly validated the pincode as non-existent (400), show friendly message (never raw route errors)
+            if (res.status === 400 && data && data.valid === false) {
+                setDeliveryEstimate(null);
+                setPincodeErr('Please enter a valid 6-digit Indian pincode.');
+                return;
+            }
+
+            // If backend route returned 404 or 5xx (e.g., server not restarted yet), seamlessly fall back to India Post lookup
+            const fallback = await estimateDeliveryFallback(cleanCode, settingsOverride);
+            if (fallback.valid) {
+                setDeliveryEstimate(fallback);
+                try { localStorage.setItem('kiks_delivery_pincode', cleanCode); } catch {}
+            } else {
+                setDeliveryEstimate(null);
+                setPincodeErr('Please enter a valid 6-digit Indian pincode.');
+            }
+        } catch (err) {
+            try {
+                const fallback = await estimateDeliveryFallback(cleanCode, settingsOverride);
+                if (fallback.valid) {
+                    setDeliveryEstimate(fallback);
+                    try { localStorage.setItem('kiks_delivery_pincode', cleanCode); } catch {}
+                } else {
+                    setDeliveryEstimate(null);
+                    setPincodeErr('Please enter a valid 6-digit Indian pincode.');
+                }
+            } catch {
+                setDeliveryEstimate(null);
+                setPincodeErr('Unable to verify delivery for this pincode right now. Please try again.');
+            }
+        } finally {
+            setCheckingPincode(false);
+        }
+    };
 
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { user, isAuthenticated } = useSelector(state => state.auth);
     const wishlistItems = useSelector(state => state.wishlist.items);
+
+    useEffect(() => {
+        let active = true;
+        const initDeliveryEstimator = async () => {
+            let loadedSettings = {};
+            try {
+                const settingsRes = await fetch(`${API_URL}/api/settings`);
+                if (settingsRes.ok) {
+                    const sData = await settingsRes.json();
+                    if (!active) return;
+                    loadedSettings = sData || {};
+                    setSiteDeliverySettings(loadedSettings);
+                    if (sData.delivery_estimator_enabled === false) {
+                        setDeliveryEstimatorEnabled(false);
+                        return;
+                    }
+                    setDeliveryEstimatorEnabled(true);
+                }
+            } catch {}
+
+            if (!isAuthenticated) {
+                if (active) {
+                    setDeliveryEstimate(null);
+                    setPincodeErr('');
+                }
+                return;
+            }
+
+            let savedPin = '';
+            try { savedPin = localStorage.getItem('kiks_delivery_pincode') || ''; } catch {}
+            if (/^[1-9]\d{5}$/.test(savedPin)) {
+                if (active) checkDeliveryPincode(savedPin, loadedSettings);
+                return;
+            }
+
+            const token = localStorage.getItem('auth_token');
+            if (token) {
+                try {
+                    const addrRes = await fetch(`${API_URL}/api/addresses`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (addrRes.ok) {
+                        const addrData = await addrRes.json();
+                        const addrPin = String(addrData?.shipping?.pincode || addrData?.billing?.pincode || '').trim();
+                        if (active && /^[1-9]\d{5}$/.test(addrPin)) {
+                            setPincodeInput(addrPin);
+                            checkDeliveryPincode(addrPin, loadedSettings);
+                        }
+                    }
+                } catch {}
+            }
+        };
+        initDeliveryEstimator();
+        return () => { active = false; };
+    }, [isAuthenticated]);
 
     useEffect(() => {
         const fetchProductData = async () => {
@@ -961,7 +1082,103 @@ const ProductDetail = () => {
                                 </button>
                             </div>
 
-                            <div className="flex flex-col space-y-4 md:space-y-8 pt-1">
+                            <div className="flex flex-col space-y-4 md:space-y-6 pt-1">
+                                {deliveryEstimatorEnabled && (
+                                    <div>
+                                        {!isAuthenticated ? (
+                                            <div className="flex items-center gap-2 text-[13px] md:text-[14px] tracking-[0.02em] font-normal text-black">
+                                                <Truck size={15} strokeWidth={1.6} className="text-black/75 shrink-0" />
+                                                <span>
+                                                    Get it by{' '}
+                                                    <span
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={() => dispatch(openWishlistAuthPopup('delivery'))}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                dispatch(openWishlistAuthPopup('delivery'));
+                                                            }
+                                                        }}
+                                                        className="cursor-pointer font-semibold underline underline-offset-4 text-black hover:text-black/60 transition-colors"
+                                                    >
+                                                        Pincode
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        ) : deliveryEstimate && !pincodeErr ? (
+                                            <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-[13px] md:text-[14px] tracking-[0.02em] font-normal text-black">
+                                                <Truck size={15} strokeWidth={1.6} className="text-black/75 shrink-0" />
+                                                <span>
+                                                    Get it by <span className="font-semibold">{deliveryEstimate.delivery_by_text || deliveryEstimate.estimated_date_text?.split('–')?.pop()?.trim()}</span> - {deliveryEstimate.pincode}
+                                                </span>
+                                                <span
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    onClick={() => {
+                                                        setDeliveryEstimate(null);
+                                                        setPincodeErr('');
+                                                        setPincodeInput('');
+                                                        setTimeout(() => pincodeInputRef.current?.focus(), 0);
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' || e.key === ' ') {
+                                                            e.preventDefault();
+                                                            setDeliveryEstimate(null);
+                                                            setPincodeErr('');
+                                                            setPincodeInput('');
+                                                            setTimeout(() => pincodeInputRef.current?.focus(), 0);
+                                                        }
+                                                    }}
+                                                    className="cursor-pointer font-semibold underline underline-offset-4 text-black/70 hover:text-black transition-colors"
+                                                >
+                                                    Change
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-1.5">
+                                                <div className="relative flex items-center max-w-[260px] border border-black/20 bg-white focus-within:border-black transition-colors">
+                                                    <input
+                                                        ref={pincodeInputRef}
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        maxLength={6}
+                                                        value={pincodeInput}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                                                            setPincodeInput(val);
+                                                            if (pincodeErr) setPincodeErr('');
+                                                        }}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter') {
+                                                                e.preventDefault();
+                                                                checkDeliveryPincode(pincodeInput);
+                                                            }
+                                                        }}
+                                                        placeholder="Enter pincode"
+                                                        aria-label="Enter pincode"
+                                                        className="w-full h-9 bg-transparent pl-3 pr-16 text-[11px] tracking-[0.12em] text-black placeholder:text-black/35 outline-none"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => checkDeliveryPincode(pincodeInput)}
+                                                        disabled={checkingPincode || pincodeInput.length !== 6}
+                                                        className="absolute right-3 text-[10px] font-bold tracking-[0.15em] uppercase text-black disabled:text-black/25 hover:text-black/60 transition-colors"
+                                                    >
+                                                        {checkingPincode ? <Loader2 size={13} className="animate-spin" /> : 'Check'}
+                                                    </button>
+                                                </div>
+
+                                                {pincodeErr && (
+                                                    <p className="text-[10px] tracking-[0.04em] text-red-600 font-medium">
+                                                        {pincodeErr}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
                                 <p className="text-[9px] md:text-[10px] text-black/30 tracking-widest leading-loose">
                                     *MRP (inclusive of all taxes).
                                 </p>

@@ -458,6 +458,21 @@ const Admin = () => {
   const [isSavingUpi, setIsSavingUpi] = useState(false);
   const [isSavingPartialCod, setIsSavingPartialCod] = useState(false);
 
+  // Expected Delivery Estimator Settings State
+  const [deliverySettings, setDeliverySettings] = useState({
+    enabled: true,
+    warehouse_city: 'Bhavnagar',
+    warehouse_state: 'Gujarat',
+    dispatch_cutoff_hour: 14,
+    dispatch_on_sunday: false,
+    delivery_days_local: '1-2',
+    delivery_days_state: '2-3',
+    delivery_days_metro: '3-4',
+    delivery_days_roi: '4-6',
+    delivery_days_remote: '6-8'
+  });
+  const [isSavingDelivery, setIsSavingDelivery] = useState(false);
+
   useEffect(() => {
     const isAdmin = user && (
       user.email === 'kiksultraluxury@gmail.com' ||
@@ -1063,6 +1078,18 @@ const Admin = () => {
           enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
           percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
         });
+        setDeliverySettings({
+          enabled: data.delivery_estimator_enabled !== undefined ? Boolean(data.delivery_estimator_enabled) : true,
+          warehouse_city: data.warehouse_city || 'Bhavnagar',
+          warehouse_state: data.warehouse_state || 'Gujarat',
+          dispatch_cutoff_hour: data.dispatch_cutoff_hour !== undefined ? Number(data.dispatch_cutoff_hour) : 14,
+          dispatch_on_sunday: data.dispatch_on_sunday !== undefined ? Boolean(data.dispatch_on_sunday) : false,
+          delivery_days_local: data.delivery_days_local || '1-2',
+          delivery_days_state: data.delivery_days_state || '2-3',
+          delivery_days_metro: data.delivery_days_metro || '3-4',
+          delivery_days_roi: data.delivery_days_roi || '4-6',
+          delivery_days_remote: data.delivery_days_remote || '6-8'
+        });
       }
       if (showcaseRes.ok) setShowcaseProducts(await showcaseRes.json());
       if (galleryRes.ok) setCommunityGallery(await galleryRes.json());
@@ -1251,6 +1278,48 @@ const Admin = () => {
       }
     } catch (e) { showErrorToast('Network error.'); }
     finally { setIsSavingPartialCod(false); }
+  };
+
+  const handleSaveDeliverySettings = async () => {
+    setIsSavingDelivery(true);
+    try {
+      const res = await fetch(`${API_URL}/api/settings`, {
+        method: 'PUT',
+        headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          delivery_estimator_enabled: deliverySettings.enabled,
+          warehouse_city: deliverySettings.warehouse_city.trim() || 'Bhavnagar',
+          warehouse_state: deliverySettings.warehouse_state.trim() || 'Gujarat',
+          dispatch_cutoff_hour: Number(deliverySettings.dispatch_cutoff_hour),
+          dispatch_on_sunday: Boolean(deliverySettings.dispatch_on_sunday),
+          delivery_days_local: deliverySettings.delivery_days_local.trim() || '1-2',
+          delivery_days_state: deliverySettings.delivery_days_state.trim() || '2-3',
+          delivery_days_metro: deliverySettings.delivery_days_metro.trim() || '3-4',
+          delivery_days_roi: deliverySettings.delivery_days_roi.trim() || '4-6',
+          delivery_days_remote: deliverySettings.delivery_days_remote.trim() || '6-8'
+        })
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setDeliverySettings({
+          enabled: updated.delivery_estimator_enabled !== undefined ? Boolean(updated.delivery_estimator_enabled) : true,
+          warehouse_city: updated.warehouse_city || 'Bhavnagar',
+          warehouse_state: updated.warehouse_state || 'Gujarat',
+          dispatch_cutoff_hour: updated.dispatch_cutoff_hour !== undefined ? Number(updated.dispatch_cutoff_hour) : 14,
+          dispatch_on_sunday: updated.dispatch_on_sunday !== undefined ? Boolean(updated.dispatch_on_sunday) : false,
+          delivery_days_local: updated.delivery_days_local || '1-2',
+          delivery_days_state: updated.delivery_days_state || '2-3',
+          delivery_days_metro: updated.delivery_days_metro || '3-4',
+          delivery_days_roi: updated.delivery_days_roi || '4-6',
+          delivery_days_remote: updated.delivery_days_remote || '6-8'
+        });
+        showSuccessToast('Expected delivery settings saved successfully.');
+      } else {
+        const errData = await res.json();
+        showErrorToast(errData.error || 'Failed to update delivery settings.');
+      }
+    } catch (e) { showErrorToast('Network error.'); }
+    finally { setIsSavingDelivery(false); }
   };
 
   const handleUpdatePopup = async (e) => {
@@ -5034,6 +5103,156 @@ const Admin = () => {
                         )}
                       </button>
                     </div>
+                  </div>
+                </section>
+
+                {/* EXPECTED DELIVERY & PINCODE ZONE ESTIMATOR */}
+                <section className="bg-white border border-black/10 p-4 sm:p-8 md:p-12 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8 border-b border-black/5 pb-5 sm:pb-6">
+                    <div className="space-y-2 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.3em] font-mono text-neutral-800 bg-neutral-100 border border-neutral-300 px-2 sm:px-2.5 py-1 uppercase font-bold">
+                          Product Page Delivery Estimator
+                        </span>
+                        {deliverySettings.enabled ? (
+                          <span className="text-[8.5px] sm:text-[9px] tracking-wider sm:tracking-widest uppercase font-bold text-emerald-600 bg-emerald-50/50 px-2 sm:px-2.5 py-0.5 border border-emerald-100 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active on Product Pages
+                          </span>
+                        ) : (
+                          <span className="text-[8.5px] sm:text-[9px] tracking-wider sm:tracking-widest uppercase font-bold text-neutral-400 bg-neutral-100 px-2 sm:px-2.5 py-0.5 border border-neutral-200">
+                            Hidden on Product Pages
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-sm sm:text-base md:text-xl font-serif tracking-[0.1em] sm:tracking-[0.15em] uppercase text-black mt-2">
+                        Pincode Expected Delivery Rules
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-neutral-500 leading-relaxed">
+                        Configure dispatch origin, daily cutoff time (IST), and zone-based transit days (e.g. <strong>3-4</strong> or <strong>2</strong>) shown when shoppers enter their 6-digit pincode on product pages.
+                      </p>
+                    </div>
+
+                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-3 bg-neutral-50 border border-black/10 p-2 sm:p-2.5 px-3.5 sm:px-4 flex-shrink-0">
+                      <span className="text-[9px] sm:text-[10px] tracking-widest uppercase font-bold text-black/60">
+                        Status:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDeliverySettings(prev => ({ ...prev, enabled: !prev.enabled }))}
+                        className={`px-3.5 sm:px-4 py-1.5 sm:py-2 text-[8.5px] sm:text-[9px] tracking-[0.15em] sm:tracking-[0.2em] uppercase font-black transition-all ${
+                          deliverySettings.enabled
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-neutral-200 text-neutral-600 hover:bg-neutral-300'
+                        }`}
+                      >
+                        {deliverySettings.enabled ? 'Enabled' : 'Disabled'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Dispatch City
+                      </label>
+                      <input
+                        type="text"
+                        value={deliverySettings.warehouse_city}
+                        onChange={(e) => setDeliverySettings(prev => ({ ...prev, warehouse_city: e.target.value }))}
+                        placeholder="Bhavnagar"
+                        className="w-full bg-neutral-50 border border-black/10 px-3.5 py-3 text-sm font-semibold text-black focus:border-black outline-none"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Dispatch State
+                      </label>
+                      <input
+                        type="text"
+                        value={deliverySettings.warehouse_state}
+                        onChange={(e) => setDeliverySettings(prev => ({ ...prev, warehouse_state: e.target.value }))}
+                        placeholder="Gujarat"
+                        className="w-full bg-neutral-50 border border-black/10 px-3.5 py-3 text-sm font-semibold text-black focus:border-black outline-none"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Same-Day Cutoff (IST)
+                      </label>
+                      <select
+                        value={deliverySettings.dispatch_cutoff_hour}
+                        onChange={(e) => setDeliverySettings(prev => ({ ...prev, dispatch_cutoff_hour: Number(e.target.value) }))}
+                        className="w-full bg-neutral-50 border border-black/10 px-3.5 py-3 text-sm font-semibold text-black focus:border-black outline-none"
+                      >
+                        <option value={12}>12:00 PM</option>
+                        <option value={13}>1:00 PM</option>
+                        <option value={14}>2:00 PM</option>
+                        <option value={15}>3:00 PM</option>
+                        <option value={16}>4:00 PM</option>
+                        <option value={17}>5:00 PM</option>
+                        <option value={18}>6:00 PM</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Sunday Dispatch
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setDeliverySettings(prev => ({ ...prev, dispatch_on_sunday: !prev.dispatch_on_sunday }))}
+                        className={`w-full py-3 px-4 border text-[10px] tracking-[0.2em] uppercase font-bold transition-all ${
+                          deliverySettings.dispatch_on_sunday
+                            ? 'bg-black text-white border-black'
+                            : 'bg-neutral-50 text-black/60 border-black/10 hover:border-black/30'
+                        }`}
+                      >
+                        {deliverySettings.dispatch_on_sunday ? 'Ships on Sunday' : 'Skip Sunday'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    {[
+                      { key: 'delivery_days_local', label: 'Same City (Days)', placeholder: '1-2' },
+                      { key: 'delivery_days_state', label: 'Same State (Days)', placeholder: '2-3' },
+                      { key: 'delivery_days_metro', label: 'Metro Cities (Days)', placeholder: '3-4' },
+                      { key: 'delivery_days_roi', label: 'Rest of India (Days)', placeholder: '4-6' },
+                      { key: 'delivery_days_remote', label: 'Remote / NE (Days)', placeholder: '6-8' }
+                    ].map(zone => (
+                      <div key={zone.key} className="space-y-1.5">
+                        <label className="text-[9px] tracking-[0.15em] uppercase text-black/70 font-bold block">
+                          {zone.label}
+                        </label>
+                        <input
+                          type="text"
+                          value={deliverySettings[zone.key]}
+                          onChange={(e) => setDeliverySettings(prev => ({ ...prev, [zone.key]: e.target.value }))}
+                          placeholder={zone.placeholder}
+                          className="w-full bg-neutral-50 border border-black/10 px-3 py-2.5 text-sm font-semibold text-black focus:border-black outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleSaveDeliverySettings}
+                      disabled={isSavingDelivery}
+                      className="w-full sm:w-auto py-3.5 sm:py-4 px-6 sm:px-8 bg-black text-white text-[10px] tracking-[0.2em] sm:tracking-[0.3em] uppercase font-bold hover:bg-neutral-800 transition-all flex items-center justify-center gap-2.5 shadow-md disabled:bg-neutral-300 min-h-[46px]"
+                    >
+                      {isSavingDelivery ? (
+                        <>
+                          <Loader2 className="animate-spin" size={14} />
+                          <span>Saving Changes...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save size={14} />
+                          <span>Save Delivery Settings</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </section>
               </>

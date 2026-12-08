@@ -23,6 +23,8 @@ const WishlistAuthPopup = () => {
             return 'to add item in the cart .';
         } else if (wishlistAuthContext === 'buy') {
             return 'for buy the product now ';
+        } else if (wishlistAuthContext === 'delivery') {
+            return 'to check expected delivery date.';
         }
         return 'to access your wishlist from anywhere.';
     };
