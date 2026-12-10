@@ -471,10 +471,6 @@ const Checkout = () => {
                             }))
                         })
                     });
-                    setPartialCodSettings({
-                        enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
-                        percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
-                    });
                 } catch (err) {
                     console.error("Guest cart sync fault:", err);
                 }
