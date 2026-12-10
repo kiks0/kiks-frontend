@@ -55,7 +55,7 @@ const Contact = () => {
                     initial={{ scale: 1.1, opacity: 0 }}
                     animate={{ scale: 1, opacity: 0.4 }}
                     transition={{ duration: 1.5, ease: 'easeOut' }}
-                    src="https://res.cloudinary.com/vl2wprzs/image/upload/v1785420133/arambh_colelction_coblfi.png"
+                    src="https://res.cloudinary.com/vl2wprzs/image/upload/v1793528857/kiks_collections/arambh/kiks-1786645268122-199779504_bncgkr.png"
                     alt="Contact Banner"
                     className="absolute inset-0 w-full h-full object-cover"
                 />
