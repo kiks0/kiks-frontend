@@ -992,10 +992,36 @@ const ProductDetail = () => {
                                 <div className="w-full h-[2px] bg-black" />
                             </div>
 
-                            <p className="text-[9px] tracking-[0.2em] uppercase text-black/50 font-black mb-4">{product.product_type || 'EXTRAIT DE PARFUM SPRAY'}</p>
+                            <p className="text-[9px] tracking-[0.2em] uppercase text-black/50 font-black mb-1 leading-tight">{product.product_type || 'EXTRAIT DE PARFUM SPRAY'}</p>
 
-
-
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={handleClientReviewsLink}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleClientReviewsLink();
+                                    }
+                                }}
+                                className="inline-flex items-center gap-1.5 w-fit cursor-pointer group"
+                            >
+                                <Star
+                                    size={14}
+                                    fill="#facc15"
+                                    stroke="#b45309"
+                                    strokeWidth={1.8}
+                                    className="shrink-0 transition-transform group-hover:scale-110"
+                                />
+                                <span className="text-[12px] font-bold tracking-[0.04em] text-black">
+                                    {reviews.length > 0
+                                        ? (reviews.reduce((acc, curr) => acc + Number(curr.rating || 0), 0) / reviews.length).toFixed(1)
+                                        : '0.0'}
+                                </span>
+                                <span className="text-[11px] font-medium tracking-[0.04em] text-black/45">
+                                    ({reviews.length})
+                                </span>
+                            </div>
 
                         </div>
 

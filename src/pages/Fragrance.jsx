@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Heart, ArrowRight, ArrowLeft, Check, X, Filter, ChevronDown, ChevronUp, Search, Loader2 } from 'lucide-react';
+import { ShoppingBag, Heart, ArrowRight, ArrowLeft, Check, X, Filter, ChevronDown, ChevronUp, Search, Loader2, Star } from 'lucide-react';
 import { addToCart } from '../store/cartSlice';
 import { openWishlistAuthPopup } from '../store/uiSlice';
 import { toggleWishlistAndSync } from '../store/wishlistSlice';
@@ -705,6 +705,54 @@ const Fragrance = () => {
                                                     Explore Product
                                                     <ArrowRight size={12} className="ml-1.5 transition-transform group-hover:translate-x-1" />
                                                 </Link>
+
+                                                {(() => {
+                                                    const avgRating = Number(product.average_rating || 0);
+                                                    const reviewCount = Number(product.review_count || 0);
+                                                    return (
+                                                        <Link
+                                                            to={targetUrl}
+                                                            className="mt-3 flex items-center justify-center md:justify-start gap-1.5 w-full md:w-fit group"
+                                                        >
+                                                            <div className="flex items-center gap-0.5">
+                                                                {[1, 2, 3, 4, 5].map((starIndex) => {
+                                                                    const fillPercent = Math.max(0, Math.min(100, (avgRating - (starIndex - 1)) * 100));
+                                                                    return (
+                                                                        <span key={starIndex} className="relative inline-block w-[14px] h-[14px] shrink-0">
+                                                                            <Star
+                                                                                size={14}
+                                                                                fill="#f3f4f6"
+                                                                                stroke="#71717a"
+                                                                                strokeWidth={1.7}
+                                                                                className="block"
+                                                                            />
+                                                                            {fillPercent > 0 && (
+                                                                                <span
+                                                                                    className="absolute inset-0 overflow-hidden"
+                                                                                    style={{ width: `${fillPercent}%` }}
+                                                                                >
+                                                                                    <Star
+                                                                                        size={14}
+                                                                                        fill="#facc15"
+                                                                                        stroke="#b45309"
+                                                                                        strokeWidth={1.8}
+                                                                                        className="block"
+                                                                                    />
+                                                                                </span>
+                                                                            )}
+                                                                        </span>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                            <span className="text-[12px] font-bold tracking-[0.04em] text-black">
+                                                                {avgRating.toFixed(1)}
+                                                            </span>
+                                                            <span className="text-[11px] font-medium tracking-[0.04em] text-black/45">
+                                                                ({reviewCount})
+                                                            </span>
+                                                        </Link>
+                                                    );
+                                                })()}
                                             </div>
                                         </div>
                                     </section>
