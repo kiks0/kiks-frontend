@@ -544,7 +544,7 @@ const Checkout = () => {
     const finalTotal = Math.max(0, baseAmountForPrepaid - upiDiscountAmount);
 
     // Partial COD Calculations (dynamic % online, balance cod)
-    const isPartialSelected = formData.paymentMethod.toLowerCase().includes('partial') && partialCodSettings.enabled;
+    const isPartialSelected = finalTotal > 0 && formData.paymentMethod.toLowerCase().includes('partial') && partialCodSettings.enabled;
     const partialDepositRate = (partialCodSettings.percent || 30) / 100;
     const amountOnline = isPartialSelected ? Math.round(finalTotal * partialDepositRate) : finalTotal;
     const amountCOD = isPartialSelected ? (finalTotal - amountOnline) : 0;
@@ -565,7 +565,7 @@ const Checkout = () => {
         setIsLoading(true);
         setOrderError('');
 
-        if (!formData.paymentMethod) {
+        if (amountOnline > 0 && !formData.paymentMethod) {
             setOrderError('Please select a payment method first.');
             setIsLoading(false);
             return;
@@ -587,13 +587,11 @@ const Checkout = () => {
                             quantity: item.quantity
                         }))
                     });
-                    setPartialCodSettings({
-                        enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
-                        percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
-                    });
                     dispatch(clearCart());
                     sessionStorage.setItem(`authorized_order_${freeOrderId}`, 'true');
                     navigate(`/order-success/${freeOrderId}`);
+                } else {
+                    setIsLoading(false);
                 }
                 return;
             }
@@ -699,10 +697,6 @@ const Checkout = () => {
                             },
                             body: JSON.stringify(response)
                         });
-                    setPartialCodSettings({
-                        enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
-                        percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
-                    });
                         const confirmData = await confirmRes.json();
 
                         if (confirmData.success) {
@@ -717,10 +711,6 @@ const Checkout = () => {
                                     quantity: item.quantity
                                 }))
                             });
-                    setPartialCodSettings({
-                        enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
-                        percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
-                    });
                             dispatch(clearCart());
                             sessionStorage.setItem(`authorized_order_${draftOrderId}`, 'true');
                             navigate(`/order-success/${draftOrderId}`);
@@ -775,7 +765,9 @@ const Checkout = () => {
                 prepaid_discount: upiDiscountAmount,
                 amount_paid: isPartialSelected ? amountOnline : finalTotal,
                 amount_pending: isPartialSelected ? amountCOD : 0,
-                payment_method: formData.paymentMethod.includes('online') ? 'Razorpay (Online)' : formData.paymentMethod,
+                payment_method: finalTotal <= 0
+                    ? (appliedCode ? 'Free (100% Promo)' : 'Complimentary (₹0)')
+                    : (formData.paymentMethod.includes('online') ? 'Razorpay (Online)' : formData.paymentMethod),
                 status: status,
                 items: items.map(item => ({
                     product_id: parseInt(String(item.productId || item.product_id || item.id).split('-')[0], 10),
@@ -1073,6 +1065,20 @@ const Checkout = () => {
                                         <div className="bg-neutral-50/50 border border-black/5 overflow-hidden">
                                             {/* Payment Options Header */}
                                             <div className="p-4 sm:p-6 md:p-8 border-b border-black/5">
+                                                {finalTotal <= 0 ? (
+                                                    <div className="flex items-center gap-3 p-4 border border-emerald-600/20 bg-emerald-50/40">
+                                                        <CheckCircle size={16} className="text-emerald-700 flex-shrink-0" />
+                                                        <div>
+                                                            <p className="text-[10px] sm:text-[11px] tracking-[0.2em] font-bold uppercase text-black">
+                                                                No Payment Required
+                                                            </p>
+                                                            <p className="text-[10px] text-black/60 tracking-wider mt-0.5">
+                                                                Your order total is ₹0. Click Complete Purchase below to confirm your order.
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                <>
                                                 <p className="text-[9px] tracking-[0.3em] sm:tracking-[0.4em] font-bold uppercase text-black mb-3 sm:mb-4">Select Payment Method</p>
                                                 <div className="space-y-2.5 sm:space-y-3">
                                                     {[
@@ -1124,6 +1130,8 @@ const Checkout = () => {
                                                         </button>
                                                     ))}
                                                 </div>
+                                                </>
+                                                )}
                                             </div>
 
                                             {/* Summary & Action Area */}
