@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, Plus, Edit2, Trash2, ArrowLeft, Loader2, Check, Phone } from 'lucide-react';
 import PageLoader from '../components/PageLoader';
+import { detectCurrentLocationAddress } from '../utils/locationDetect';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -19,6 +20,9 @@ const Addresses = () => {
     const [successMsg, setSuccessMsg] = useState('');
     const [pincodeError, setPincodeError] = useState(false);
     const [isVerifyingPincode, setIsVerifyingPincode] = useState(false);
+    const [pincodeApiUnavailable, setPincodeApiUnavailable] = useState(false);
+    const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+    const [locationDetectStatus, setLocationDetectStatus] = useState({ type: '', message: '' });
     
     const [formData, setFormData] = useState({
         first_name: '',
@@ -70,7 +74,13 @@ const Addresses = () => {
         // Pincode Purity: 6 numeric digits
         if (name === 'pincode') {
             const val = value.replace(/\D/g, '').slice(0, 6);
-            setFormData({ ...formData, [name]: val });
+            setPincodeError(false);
+            setPincodeApiUnavailable(false);
+            setFormData(prev => ({
+                ...prev,
+                pincode: val,
+                ...(val !== prev.pincode ? { city: '', state: '' } : {})
+            }));
             return;
         }
 
@@ -84,17 +94,62 @@ const Addresses = () => {
         setFormData({ ...formData, [name]: value });
     };
 
+    const handleDetectLocation = async () => {
+        if (isDetectingLocation) return;
+        setIsDetectingLocation(true);
+        setLocationDetectStatus({ type: '', message: '' });
+        try {
+            const detected = await detectCurrentLocationAddress();
+            const hasPincode = Boolean(detected.pincode);
+            const hasArea = Boolean(detected.area);
+            setPincodeError(false);
+            setPincodeApiUnavailable(false);
+
+            setFormData(prev => {
+                const pincodeChanged = hasPincode && detected.pincode !== prev.pincode;
+                return {
+                    ...prev,
+                    area: detected.area || prev.area,
+                    landmark: detected.landmark || prev.landmark,
+                    pincode: hasPincode ? detected.pincode : prev.pincode,
+                    ...(pincodeChanged
+                        ? { city: '', state: '' }
+                        : (!prev.city || !prev.state ? { city: detected.city || prev.city, state: detected.state || prev.state } : {}))
+                };
+            });
+
+            setLocationDetectStatus({
+                type: 'success',
+                message: hasPincode && hasArea
+                    ? 'Location detected — please verify your House No & Area.'
+                    : hasPincode
+                        ? 'Pincode, City & State detected — please enter your House No & Area / Street.'
+                        : hasArea
+                            ? 'Area detected — please enter your 6-digit pincode.'
+                            : 'Location detected — please enter your 6-digit pincode and street details.'
+            });
+        } catch (err) {
+            setLocationDetectStatus({
+                type: 'error',
+                message: err?.message || 'Unable to detect your location right now. Please enter your address manually.'
+            });
+        } finally {
+            setIsDetectingLocation(false);
+        }
+    };
+
     // Auto-detect City and State based on Pincode with strict verification
     useEffect(() => {
         const detectLocation = async () => {
-            if (formData.pincode.length === 6 && /^\d+$/.test(formData.pincode)) {
+            const pincode = String(formData.pincode || '').trim();
+            if (pincode.length === 6 && /^\d+$/.test(pincode)) {
                 setIsVerifyingPincode(true);
                 setPincodeError(false);
                 try {
-                    const res = await fetch(`https://api.postalpincode.in/pincode/${formData.pincode}`);
+                    const res = await fetch(`https://api.postalpincode.in/pincode/${pincode}`);
                     const data = await res.json();
                     
-                    if (data[0].Status === "Success" && data[0].PostOffice) {
+                    if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length > 0) {
                         const { District, State } = data[0].PostOffice[0];
                         setFormData(prev => ({
                             ...prev,
@@ -102,29 +157,38 @@ const Addresses = () => {
                             state: State
                         }));
                         setPincodeError(false);
+                        setPincodeApiUnavailable(false);
                     } else {
+                        setFormData(prev => ({ ...prev, city: '', state: '' }));
                         setPincodeError(true);
+                        setPincodeApiUnavailable(false);
                     }
                 } catch (err) {
                     console.error("Pincode detection failed:", err);
                     setPincodeError(false); // Fallback to manual if API is down
+                    setPincodeApiUnavailable(true);
                 } finally {
                     setIsVerifyingPincode(false);
                 }
-            } else if (formData.pincode.length > 0 && formData.pincode.length < 6) {
+            } else if (pincode.length > 0 && pincode.length < 6) {
                 setPincodeError(false); // Still typing
-            } else if (formData.pincode.length > 6) {
+                setPincodeApiUnavailable(false);
+            } else if (pincode.length > 6) {
                 setPincodeError(true);
+                setPincodeApiUnavailable(false);
             }
         };
 
-        const timer = setTimeout(detectLocation, 500);
+        const timer = setTimeout(detectLocation, 350);
         return () => clearTimeout(timer);
     }, [formData.pincode]);
 
     const startAction = (type, index = null) => {
         setAction(type);
         setEditIndex(index);
+        setLocationDetectStatus({ type: '', message: '' });
+        setPincodeError(false);
+        setPincodeApiUnavailable(false);
         
         if (type === 'billing' && addresses.billing) {
             setFormData({ ...addresses.billing });
@@ -142,6 +206,8 @@ const Addresses = () => {
         setEditIndex(null);
         setPincodeError(false);
         setIsVerifyingPincode(false);
+        setPincodeApiUnavailable(false);
+        setLocationDetectStatus({ type: '', message: '' });
     };
 
     const saveAddress = async (e) => {
@@ -182,7 +248,7 @@ const Addresses = () => {
 
     const handleSaveValidation = (e) => {
         e.preventDefault();
-        const requiredFields = ['first_name', 'last_name', 'house_no', 'area', 'landmark', 'city', 'state', 'pincode', 'phone'];
+        const requiredFields = ['first_name', 'last_name', 'house_no', 'area', 'landmark', 'pincode', 'city', 'state', 'phone'];
         const firstEmpty = requiredFields.find(field => !formData[field]);
         
         if (firstEmpty) {
@@ -194,7 +260,7 @@ const Addresses = () => {
             return;
         }
 
-        if (pincodeError || isVerifyingPincode) {
+        if (pincodeError || isVerifyingPincode || String(formData.pincode || '').trim().length !== 6) {
             const element = document.getElementsByName('pincode')[0];
             if (element) {
                 element.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -341,6 +407,27 @@ const Addresses = () => {
                                     </div>
                                 </div>
 
+                                <div className="mt-8 pt-6 border-t border-black/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={handleDetectLocation}
+                                        disabled={isDetectingLocation}
+                                        className="inline-flex items-center justify-center gap-2.5 self-start border border-black/20 px-5 py-3 text-[10px] font-bold tracking-[0.25em] uppercase text-black hover:bg-black hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {isDetectingLocation ? (
+                                            <Loader2 size={13} className="animate-spin" />
+                                        ) : (
+                                            <MapPin size={13} strokeWidth={1.8} />
+                                        )}
+                                        <span>{isDetectingLocation ? 'Detecting Location...' : 'Use Current Location'}</span>
+                                    </button>
+                                    {locationDetectStatus.message && (
+                                        <p className={`text-[11px] tracking-[0.02em] ${locationDetectStatus.type === 'error' ? 'text-red-500' : 'text-green-700'}`}>
+                                            {locationDetectStatus.message}
+                                        </p>
+                                    )}
+                                </div>
+
                                 <div className="mt-6">
                                     <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">House No / Apt / Suite <span className={formData.house_no ? 'text-green-600' : 'text-red-500'}>*</span></label>
                                     <input 
@@ -376,46 +463,22 @@ const Addresses = () => {
                                 </div>
 
                                 <div className="kiks-f-row mt-6 gap-6 md:gap-[30px]">
-                                    <div>
-                                        <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">City <span className={formData.city ? 'text-green-600' : 'text-red-500'}>*</span></label>
-                                        <input 
-                                            name="city" 
-                                            value={formData.city} 
-                                            onChange={handleFormChange} 
-                                            placeholder="CITY" 
-                                            required 
-                                            className="w-full bg-transparent border-b border-black/10 py-4 text-[13px] tracking-widest outline-none focus:border-black transition-colors text-black placeholder:text-black/20 placeholder:text-[11px]"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">State <span className={formData.state ? 'text-green-600' : 'text-red-500'}>*</span></label>
-                                        <input 
-                                            name="state" 
-                                            value={formData.state} 
-                                            onChange={handleFormChange} 
-                                            placeholder="STATE" 
-                                            required 
-                                            className="w-full bg-transparent border-b border-black/10 py-4 text-[13px] tracking-widest outline-none focus:border-black transition-colors text-black placeholder:text-black/20 placeholder:text-[11px]"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="kiks-f-row mt-6 gap-6 md:gap-[30px]">
                                     <div className="relative">
                                         <div className="flex justify-between items-center mb-2">
-                                            <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase block">Pincode <span className={formData.pincode ? 'text-green-600' : 'text-red-500'}>*</span></label>
-                                            {pincodeError && <span className="text-[11px] text-red-500 font-black tracking-widest uppercase animate-pulse">Invalid Pincode</span>}
-                                            {isVerifyingPincode && <span className="text-[11px] text-gold-500/50 font-black tracking-widest uppercase">Verifying...</span>}
+                                            <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase block">Pincode <span className={(formData.pincode?.length === 6 && !isVerifyingPincode && !pincodeError) ? 'text-green-600' : 'text-red-500'}>*</span></label>
+                                            {pincodeError && <span className="text-[10px] text-red-500 font-black tracking-widest uppercase animate-pulse">Invalid Pincode</span>}
+                                            {(!pincodeError && formData.pincode?.length === 6 && !isVerifyingPincode) && <span className="text-[10px] text-green-600 font-black tracking-widest uppercase">Verified</span>}
+                                            {isVerifyingPincode && <span className="text-[10px] text-gold-500/70 font-black tracking-widest uppercase">Verifying...</span>}
                                         </div>
-                                            <input 
-                                                name="pincode" 
-                                                value={formData.pincode} 
-                                                onChange={handleFormChange} 
-                                                placeholder="PINCODE" 
-                                                required 
-                                                maxLength="6"
-                                                className={`w-full bg-transparent border-b py-4 text-[13px] tracking-widest outline-none transition-colors placeholder:text-black/20 placeholder:text-[11px] ${pincodeError ? 'border-red-500 text-red-500' : 'border-black/10 focus:border-black text-black'}`}
-                                            />
+                                        <input 
+                                            name="pincode" 
+                                            value={formData.pincode} 
+                                            onChange={handleFormChange} 
+                                            placeholder="6-DIGIT PINCODE" 
+                                            required 
+                                            maxLength="6"
+                                            className={`w-full bg-transparent border-b py-4 text-[13px] tracking-widest outline-none transition-colors placeholder:text-black/20 placeholder:text-[11px] ${pincodeError ? 'border-red-500 text-red-500' : 'border-black/10 focus:border-black text-black'}`}
+                                        />
                                     </div>
                                     <div>
                                         <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">Country</label>
@@ -427,6 +490,35 @@ const Addresses = () => {
                                             required 
                                             readOnly
                                             className="w-full bg-transparent border-b border-black/5 py-4 text-[13px] tracking-widest outline-none text-black/30 cursor-not-allowed placeholder:text-black/20 placeholder:text-[11px]"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="kiks-f-row mt-6 gap-6 md:gap-[30px]">
+                                    <div>
+                                        <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">City <span className={formData.city ? 'text-green-600' : 'text-red-500'}>*</span></label>
+                                        <input 
+                                            name="city" 
+                                            value={formData.city} 
+                                            onChange={pincodeApiUnavailable ? handleFormChange : undefined}
+                                            readOnly={!pincodeApiUnavailable}
+                                            tabIndex={pincodeApiUnavailable ? undefined : -1}
+                                            placeholder={isVerifyingPincode ? 'DETECTING...' : 'AUTO-DETECTED'} 
+                                            required 
+                                            className={`w-full border-b py-4 text-[13px] tracking-widest outline-none transition-colors placeholder:text-black/25 placeholder:text-[11px] ${!pincodeApiUnavailable ? 'bg-black/[0.02] border-black/10 text-black/75 cursor-default select-none pointer-events-none px-2' : 'bg-transparent border-black/10 focus:border-black text-black'}`}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-[11px] tracking-[0.4em] text-black/70 font-bold uppercase mb-2 block">State <span className={formData.state ? 'text-green-600' : 'text-red-500'}>*</span></label>
+                                        <input 
+                                            name="state" 
+                                            value={formData.state} 
+                                            onChange={pincodeApiUnavailable ? handleFormChange : undefined}
+                                            readOnly={!pincodeApiUnavailable}
+                                            tabIndex={pincodeApiUnavailable ? undefined : -1}
+                                            placeholder={isVerifyingPincode ? 'DETECTING...' : 'AUTO-DETECTED'} 
+                                            required 
+                                            className={`w-full border-b py-4 text-[13px] tracking-widest outline-none transition-colors placeholder:text-black/25 placeholder:text-[11px] ${!pincodeApiUnavailable ? 'bg-black/[0.02] border-black/10 text-black/75 cursor-default select-none pointer-events-none px-2' : 'bg-transparent border-black/10 focus:border-black text-black'}`}
                                         />
                                     </div>
                                 </div>

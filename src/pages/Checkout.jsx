@@ -32,6 +32,7 @@ import SEO from '../components/SEO';
 import { clearCart, setCart } from '../store/cartSlice';
 import { formatCurrency } from '../utils/currency';
 import { estimateDeliveryFallback } from '../utils/deliveryFallback';
+import { detectCurrentLocationAddress } from '../utils/locationDetect';
 import ActionLoader from '../components/ActionLoader';
 import { trackPurchase } from '../utils/analytics';
 import { logClientActivity } from '../utils/clientLogger';
@@ -62,6 +63,8 @@ const Checkout = () => {
     const [phoneError, setPhoneError] = useState('');
     const [isCheckingPhone, setIsCheckingPhone] = useState(false);
     const [fieldErrors, setFieldErrors] = useState({});
+    const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+    const [locationDetectStatus, setLocationDetectStatus] = useState({ type: '', message: '' });
 
     const [formData, setFormData] = useState({
         firstName: user?.name?.split(' ')[0] || '',
@@ -187,7 +190,14 @@ const Checkout = () => {
         // Luxury Purity: Only allow 6 numeric digits for pincode
         if (name === 'pincode') {
             const numericValue = value.replace(/[^0-9]/g, '').slice(0, 6);
-            setFormData(prev => ({ ...prev, [name]: numericValue }));
+            setPincodeError(false);
+            setLocationMismatch(false);
+            setPincodeApiUnavailable(false);
+            setFormData(prev => ({
+                ...prev,
+                pincode: numericValue,
+                ...(numericValue !== prev.pincode ? { city: '', state: '' } : {})
+            }));
             return;
         }
 
@@ -203,6 +213,64 @@ const Checkout = () => {
 
     const [locationMismatch, setLocationMismatch] = useState(false);
     const [detectedLocation, setDetectedLocation] = useState({ city: '', state: '' });
+    const [pincodeApiUnavailable, setPincodeApiUnavailable] = useState(false);
+
+    const handleDetectLocation = async () => {
+        if (isDetectingLocation) return;
+        setIsDetectingLocation(true);
+        setLocationDetectStatus({ type: '', message: '' });
+        try {
+            const detected = await detectCurrentLocationAddress();
+            const hasPincode = Boolean(detected.pincode);
+            setPincodeError(false);
+            setLocationMismatch(false);
+            setPincodeApiUnavailable(false);
+
+            setFormData(prev => {
+                const pincodeChanged = hasPincode && detected.pincode !== prev.pincode;
+                return {
+                    ...prev,
+                    area: detected.area || prev.area,
+                    landmark: detected.landmark || prev.landmark,
+                    pincode: hasPincode ? detected.pincode : prev.pincode,
+                    ...(pincodeChanged
+                        ? { city: '', state: '' }
+                        : (!prev.city || !prev.state ? { city: detected.city || prev.city, state: detected.state || prev.state } : {}))
+                };
+            });
+
+            setFieldErrors(prev => {
+                const next = { ...prev };
+                if (detected.area) delete next.area;
+                if (detected.landmark) delete next.landmark;
+                if (hasPincode) {
+                    delete next.pincode;
+                    delete next.city;
+                    delete next.state;
+                }
+                return next;
+            });
+
+            const hasArea = Boolean(detected.area);
+            setLocationDetectStatus({
+                type: 'success',
+                message: hasPincode && hasArea
+                    ? 'Location detected — please verify your House No & Area.'
+                    : hasPincode
+                        ? 'Pincode, City & State detected — please enter your House No & Area / Street.'
+                        : hasArea
+                            ? 'Area detected — please enter your 6-digit pincode.'
+                            : 'Location detected — please enter your 6-digit pincode and street details.'
+            });
+        } catch (err) {
+            setLocationDetectStatus({
+                type: 'error',
+                message: err?.message || 'Unable to detect your location right now. Please enter your address manually.'
+            });
+        } finally {
+            setIsDetectingLocation(false);
+        }
+    };
 
     // Auto-detect City and State based on Pincode with strict verification
     useEffect(() => {
@@ -227,18 +295,30 @@ const Checkout = () => {
                             city: city,
                             state: state
                         }));
+                        setFieldErrors(prev => {
+                            if (!prev.pincode && !prev.city && !prev.state) return prev;
+                            const next = { ...prev };
+                            delete next.pincode;
+                            delete next.city;
+                            delete next.state;
+                            return next;
+                        });
                         setPincodeError(false);
                         setLocationMismatch(false);
+                        setPincodeApiUnavailable(false);
                     } else {
                         // Strict Boutique Protocol: If 6 digits but not in registry, mark as error
                         setDetectedLocation({ city: '', state: '' });
+                        setFormData(prev => ({ ...prev, city: '', state: '' }));
                         setPincodeError(true);
                         setLocationMismatch(false);
+                        setPincodeApiUnavailable(false);
                     }
                 } catch (err) {
                     console.error("Boutique Fault: Pincode handshake failed.", err);
                     setPincodeError(false); // Fallback to manual if API is down
                     setLocationMismatch(false);
+                    setPincodeApiUnavailable(true);
                 } finally {
                     setIsVerifyingPincode(false);
                 }
@@ -246,6 +326,7 @@ const Checkout = () => {
                 // Not an Indian 6-digit code - disable verification & mismatch logic
                 setDetectedLocation({ city: '', state: '' });
                 setLocationMismatch(false);
+                setPincodeApiUnavailable(false);
             }
         };
 
@@ -410,7 +491,7 @@ const Checkout = () => {
         const errors = {};
         const requiredFields = [
             'firstName', 'lastName', 'email', 'phone', 
-            'houseNo', 'area', 'landmark', 'city', 'state', 'pincode'
+            'houseNo', 'area', 'landmark', 'pincode', 'city', 'state'
         ];
 
         requiredFields.forEach(field => {
@@ -430,7 +511,7 @@ const Checkout = () => {
         }
 
         // Pincode Security Guard: Block if not recognized or not entered
-        if (pincodeError || !formData.pincode) {
+        if (pincodeError || !formData.pincode || formData.pincode.trim().length < 6) {
             errors.pincode = 'Verified Pincode Required';
         }
 
@@ -937,6 +1018,26 @@ const Checkout = () => {
                                                 {fieldErrors.phone && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.phone}</p>}
                                             </div>
                                         </div>
+                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-black/5">
+                                            <button
+                                                type="button"
+                                                onClick={handleDetectLocation}
+                                                disabled={isDetectingLocation}
+                                                className="inline-flex items-center justify-center gap-2.5 self-start border border-black/20 px-5 py-3 text-[10px] font-bold tracking-[0.25em] uppercase text-black hover:bg-black hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                                {isDetectingLocation ? (
+                                                    <Loader size={13} className="animate-spin" />
+                                                ) : (
+                                                    <MapPin size={13} strokeWidth={1.8} />
+                                                )}
+                                                <span>{isDetectingLocation ? 'Detecting Location...' : 'Use Current Location'}</span>
+                                            </button>
+                                            {locationDetectStatus.message && (
+                                                <p className={`text-[11px] tracking-[0.02em] ${locationDetectStatus.type === 'error' ? 'text-red-500' : 'text-green-700'}`}>
+                                                    {locationDetectStatus.message}
+                                                </p>
+                                            )}
+                                        </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                                             <div className="relative group">
                                                 <label className={`${labelClasses} ${fieldErrors.houseNo ? 'text-red-500' : ''}`}>House No / Apt / Suite <span className={formData.houseNo ? 'text-green-600' : 'text-red-500'}>*</span></label>
@@ -955,23 +1056,6 @@ const Checkout = () => {
                                             {fieldErrors.landmark && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.landmark}</p>}
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-                                            <div className="relative group">
-                                                <div className="flex justify-between items-center mb-1">
-                                                    <label className={`${labelClasses} ${fieldErrors.city ? 'text-red-500' : ''}`}>City <span className={formData.city ? 'text-green-600' : 'text-red-500'}>*</span></label>
-                                                    {locationMismatch && (
-                                                        <span className="text-[7px] text-red-500 font-bold tracking-widest uppercase animate-pulse">
-                                                            Note: Typically {detectedLocation.city}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <input name="city" value={formData.city} onChange={handleInputChange} className={`${inputClasses} ${locationMismatch || fieldErrors.city ? 'border-red-500/50' : ''}`} />
-                                                {fieldErrors.city && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.city}</p>}
-                                            </div>
-                                            <div className="relative group">
-                                                <label className={`${labelClasses} ${fieldErrors.state ? 'text-red-500' : ''}`}>State <span className={formData.state ? 'text-green-600' : 'text-red-500'}>*</span></label>
-                                                <input name="state" value={formData.state} onChange={handleInputChange} className={`${inputClasses} ${fieldErrors.state ? 'border-red-500' : ''}`} />
-                                                {fieldErrors.state && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.state}</p>}
-                                            </div>
                                             <div className="relative group">
                                                 <div className="flex justify-between items-center mb-1">
                                                     <label className={`${labelClasses} ${pincodeError || fieldErrors.pincode ? 'text-red-500' : ''}`}>
@@ -997,6 +1081,41 @@ const Checkout = () => {
                                                     placeholder="6-Digit PIN"
                                                 />
                                                 {fieldErrors.pincode && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.pincode}</p>}
+                                            </div>
+                                            <div className="relative group">
+                                                <div className="flex justify-between items-center mb-1">
+                                                    <label className={`${labelClasses} ${fieldErrors.city ? 'text-red-500' : ''}`}>City <span className={formData.city ? 'text-green-600' : 'text-red-500'}>*</span></label>
+                                                    {locationMismatch && (
+                                                        <span className="text-[7px] text-red-500 font-bold tracking-widest uppercase animate-pulse">
+                                                            Note: Typically {detectedLocation.city}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    name="city"
+                                                    value={formData.city}
+                                                    onChange={pincodeApiUnavailable ? handleInputChange : undefined}
+                                                    readOnly={!pincodeApiUnavailable}
+                                                    tabIndex={pincodeApiUnavailable ? undefined : -1}
+                                                    placeholder={isVerifyingPincode ? 'Detecting...' : 'Auto-detected'}
+                                                    className={`${inputClasses} ${!pincodeApiUnavailable ? 'bg-neutral-100/70 text-black/80 cursor-default select-none pointer-events-none focus:border-black/20' : ''} ${locationMismatch || fieldErrors.city ? 'border-red-500/50' : ''}`}
+                                                />
+                                                {fieldErrors.city && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.city}</p>}
+                                            </div>
+                                            <div className="relative group">
+                                                <div className="flex justify-between items-center mb-1">
+                                                    <label className={`${labelClasses} ${fieldErrors.state ? 'text-red-500' : ''}`}>State <span className={formData.state ? 'text-green-600' : 'text-red-500'}>*</span></label>
+                                                </div>
+                                                <input
+                                                    name="state"
+                                                    value={formData.state}
+                                                    onChange={pincodeApiUnavailable ? handleInputChange : undefined}
+                                                    readOnly={!pincodeApiUnavailable}
+                                                    tabIndex={pincodeApiUnavailable ? undefined : -1}
+                                                    placeholder={isVerifyingPincode ? 'Detecting...' : 'Auto-detected'}
+                                                    className={`${inputClasses} ${!pincodeApiUnavailable ? 'bg-neutral-100/70 text-black/80 cursor-default select-none pointer-events-none focus:border-black/20' : ''} ${fieldErrors.state ? 'border-red-500' : ''}`}
+                                                />
+                                                {fieldErrors.state && <p className="text-[7px] text-red-500 tracking-widest mt-1 uppercase font-bold">{fieldErrors.state}</p>}
                                             </div>
                                         </div>
 
