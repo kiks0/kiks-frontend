@@ -5457,7 +5457,7 @@ const Admin = () => {
                           className={inputClasses}
                           value={signatureProduct.image_url}
                           onChange={e => setSignatureProduct({ ...signatureProduct, image_url: e.target.value })}
-                          placeholder="https://cloudinary.com/..."
+                          placeholder="https://ik.imagekit.io/kiksultraluxury/..."
                         />
                       </div>
                     </div>
@@ -5780,7 +5780,7 @@ const Admin = () => {
                                 <input
                                   type="text"
                                   className={`${inputClasses} flex-grow`}
-                                  placeholder="https://cloudinary.com/v12345/video.mp4 or image.jpg"
+                                  placeholder="https://ik.imagekit.io/kiksultraluxury/.../video.mp4 or image.jpg"
                                   value={activeTab === 'collections' ? (colFormData.video_url || colFormData.banner_url) : (activeTab === 'products' ? prodFormData.image_url : blogFormData.image_url)}
                                   onChange={(e) => {
                                     const url = e.target.value;
@@ -5972,7 +5972,7 @@ const Admin = () => {
                                       const newImages = [...blogFormData.showcase_images];
                                       newImages[i] = e.target.value;
                                       setBlogFormData({ ...blogFormData, showcase_images: newImages });
-                                    }} placeholder="https://res.cloudinary.com/..." />
+                                    }} placeholder="https://ik.imagekit.io/kiksultraluxury/..." />
                                     <button type="button" onClick={() => setBlogFormData(prev => ({ ...prev, showcase_images: prev.showcase_images.filter((_, idx) => idx !== i) }))} className="p-3 bg-red-500/10 text-red-500 hover:bg-red-500/20 rounded-xl transition-colors border border-red-500/20"><Trash2 size={16} /></button>
                                   </div>
                                 ))}
@@ -6821,7 +6821,7 @@ const Admin = () => {
                             <div className="border-2 border-amber-500/50 bg-amber-50/80 rounded-lg p-8 flex flex-col items-center justify-center text-center space-y-3 animate-pulse">
                               <Loader2 className="animate-spin text-amber-700 w-10 h-10" />
                               <div className="space-y-1">
-                                <h4 className="text-sm font-black tracking-wider text-amber-900 uppercase">Uploading To Cloudinary...</h4>
+                                <h4 className="text-sm font-black tracking-wider text-amber-900 uppercase">Uploading To ImageKit...</h4>
                                 <p className="text-[10px] text-amber-800 tracking-widest uppercase font-bold">Please wait. Your media asset is being uploaded & processed...</p>
                               </div>
                             </div>
@@ -6930,7 +6930,7 @@ const Admin = () => {
                                     const data = await res.json();
                                     if (res.ok && data.url) {
                                       setHeroForm(prev => ({ ...prev, media_url: data.url }));
-                                      showSuccessToast('Media uploaded successfully to Cloudinary!');
+                                      showSuccessToast('Media uploaded successfully to ImageKit!');
                                     } else {
                                       showErrorToast(data.msg || 'Upload failed.');
                                     }
@@ -6949,7 +6949,7 @@ const Admin = () => {
                               </div>
                               <div className="space-y-1">
                                 <h4 className="text-xs md:text-sm font-black tracking-wider text-neutral-900 uppercase group-hover:text-black">Click Here to Upload Video or Image File</h4>
-                                <p className="text-[10px] text-neutral-600 tracking-widest uppercase font-bold">Automatically uploads to Cloudinary & shows instant ready indicator</p>
+                                <p className="text-[10px] text-neutral-600 tracking-widest uppercase font-bold">Automatically uploads to ImageKit &amp; shows instant ready indicator</p>
                                 <p className="text-[9px] text-neutral-400 tracking-wider pt-1">Supports mp4, webm videos & jpg, png, webp images</p>
                               </div>
                             </div>
@@ -6963,7 +6963,7 @@ const Admin = () => {
                             className={inputClasses}
                             value={heroForm.media_url || ''}
                             onChange={e => setHeroForm(prev => ({ ...prev, media_url: e.target.value }))}
-                            placeholder="https://res.cloudinary.com/.../your-media.webp"
+                            placeholder="https://ik.imagekit.io/kiksultraluxury/.../your-media.webp"
                             required
                           />
                         </div>

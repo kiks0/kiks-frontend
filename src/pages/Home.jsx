@@ -447,7 +447,11 @@ const Home = () => {
                                         muted
                                         playsInline
                                         preload="metadata"
-                                        poster={fullMediaUrl.includes('cloudinary') && fullMediaUrl.match(/\.(webm|mp4|mov|ogg)$/i) ? fullMediaUrl.replace(/\.[^/.]+$/, ".jpg") : undefined}
+                                        poster={fullMediaUrl.match(/\.(webm|mp4|mov|ogg)$/i)
+                                            ? (fullMediaUrl.includes('ik.imagekit.io')
+                                                ? `${fullMediaUrl.split('?')[0]}/ik-thumbnail.jpg`
+                                                : (fullMediaUrl.includes('cloudinary') ? fullMediaUrl.replace(/\.[^/.]+$/, ".jpg") : undefined))
+                                            : undefined}
                                         className="w-full h-full object-cover object-center scale-100 will-change-transform bg-[#f9f9f9] pointer-events-none"
                                     >
                                         <source src={fullMediaUrl} />
@@ -574,7 +578,11 @@ const Home = () => {
                                         muted
                                         playsInline
                                         preload="metadata"
-                                        poster={fullMediaUrl.includes('cloudinary') && fullMediaUrl.match(/\.(webm|mp4|mov|ogg)$/i) ? fullMediaUrl.replace(/\.[^/.]+$/, ".jpg") : undefined}
+                                        poster={fullMediaUrl.match(/\.(webm|mp4|mov|ogg)$/i)
+                                            ? (fullMediaUrl.includes('ik.imagekit.io')
+                                                ? `${fullMediaUrl.split('?')[0]}/ik-thumbnail.jpg`
+                                                : (fullMediaUrl.includes('cloudinary') ? fullMediaUrl.replace(/\.[^/.]+$/, ".jpg") : undefined))
+                                            : undefined}
                                         className="w-full h-full object-cover object-center scale-100 will-change-transform bg-[#f9f9f9] pointer-events-none"
                                     >
                                         <source src={fullMediaUrl} />
@@ -951,7 +959,7 @@ const Home = () => {
                     {/* Floating Secondary Image (Muse) */}
                     <Link to="/collection/arambh" className="floating-muse absolute right-[10%] top-[20%] w-32 md:w-48 aspect-[3/4] z-30 hidden md:block border border-black/10 shadow-2xl overflow-hidden group">
                         <img
-                            src="https://res.cloudinary.com/dprxiz6os/image/upload/v1779191418/Gemini_Generated_Image_6kx4eu6kx4eu6kx4_xsm3qk.webp"
+                            src="https://ik.imagekit.io/kiksultraluxury/kiks_migrated/Gemini_Generated_Image_6kx4eu6kx4eu6kx4_xsm3qk_BgpLmVOYp.webp"
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-105"
@@ -986,7 +994,7 @@ const Home = () => {
                             className="relative block aspect-[3/4] overflow-hidden border border-black/10 p-2 bg-black/[0.02]"
                         >
                             <img
-                                src="https://res.cloudinary.com/vl2wprzs/image/upload/v1796368980/kiks_general/kiks-1796368976862-357869721_od88dy.png"
+                                src="https://ik.imagekit.io/kiksultraluxury/kiks_general/kiks-1796368976862-357869721_od88dy_VCytoqlBk.png"
                                 loading="lazy"
                                 width="600"
                                 height="800"
