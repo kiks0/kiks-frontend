@@ -1,6 +1,61 @@
 {
   "rewrites": [
     {
+      "source": "/fragrance",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/page/fragrance"
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/page/blog"
+    },
+    {
+      "source": "/about",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/page/about"
+    },
+    {
+      "source": "/contact",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/page/contact"
+    },
+    {
+      "source": "/collection/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/collection/:slug"
+    },
+    {
       "source": "/collection/:collectionSlug/:productSlug",
       "has": [
         {
@@ -10,6 +65,17 @@
         }
       ],
       "destination": "https://kiks-backend.onrender.com/api/seo/product/:collectionSlug/:productSlug"
+    },
+    {
+      "source": "/product/:productSlug",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i)(googlebot|bingbot|yandexbot|facebookexternalhit|twitterbot|baiduspider|rogerbot|linkedinbot|embedly|quora link preview|showyoubot|outbrain|pinterest\\/0\\.|slackbot|vkShare|W3C_Validator)"
+        }
+      ],
+      "destination": "https://kiks-backend.onrender.com/api/seo/product-by-slug/:productSlug"
     },
     {
       "source": "/blog/:slug",
@@ -28,4 +94,3 @@
     }
   ]
 }
- 
