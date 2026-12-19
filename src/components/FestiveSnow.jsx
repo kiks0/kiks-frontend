@@ -441,7 +441,10 @@ function classifySnowButton(el) {
   if (rect.width < 75 || rect.height < 32 || rect.height > 84) return null;
 
   const style = window.getComputedStyle(el);
-  if (style.visibility === 'hidden' || style.display === 'none') return null;
+  if (style.visibility === 'hidden' || style.display === 'none' || parseFloat(style.opacity) === 0) return null;
+  if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+    return null;
+  }
 
   const br = parseFloat(style.borderTopLeftRadius) || 0;
   if (br >= rect.height / 2 && rect.width < 130) return null;
@@ -691,6 +694,9 @@ export const FestiveWebsiteSnow = () => {
         if (!el.isConnected) continue;
         const r = el.getBoundingClientRect();
         if (r.bottom <= headerBottom || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+        if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+          continue;
+        }
         const theme = buttonThemes.get(el) || syncButtonTheme(el);
         if (theme === 'dark') darkZones.push(r);
         activeButtons.push({ r, theme, idx: i });
@@ -771,7 +777,7 @@ export const FestiveWebsiteSnow = () => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none z-[100002]"
+      className="fixed inset-0 pointer-events-none z-[35]"
     />
   );
 };

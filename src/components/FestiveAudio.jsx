@@ -157,6 +157,7 @@ const FestiveAudio = () => {
     }
   });
   const [isPlaying, setIsPlaying] = useState(false);
+  const [mobileBottomOffset, setMobileBottomOffset] = useState(null);
 
   const isMutedRef = useRef(isMuted);
   isMutedRef.current = isMuted;
@@ -470,6 +471,31 @@ const FestiveAudio = () => {
     }
   };
 
+  // On mobile viewports, smoothly lift audio pill above Cookie Banner so "I Accept" is never blocked
+  useEffect(() => {
+    const updateOffset = () => {
+      if (window.innerWidth >= 768) {
+        setMobileBottomOffset(null);
+        return;
+      }
+      const banner = document.querySelector('[data-kiks-cookie-banner="true"]');
+      if (banner && banner.offsetHeight > 0) {
+        setMobileBottomOffset(banner.offsetHeight + 14);
+      } else {
+        setMobileBottomOffset(null);
+      }
+    };
+
+    updateOffset();
+    const observer = new MutationObserver(updateOffset);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', updateOffset, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateOffset);
+    };
+  }, []);
+
   if (isAdmin) return null;
 
   return (
@@ -480,6 +506,7 @@ const FestiveAudio = () => {
       onClick={handleToggleSound}
       aria-label={isMuted ? 'Unmute Christmas background music' : 'Mute Christmas background music'}
       title={isMuted ? 'Turn on Christmas Audio' : 'Mute Christmas Audio'}
+      style={mobileBottomOffset ? { bottom: `${mobileBottomOffset}px` } : undefined}
       className="fixed bottom-5 left-5 md:bottom-8 md:left-8 z-[99995] flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/95 backdrop-blur-md border border-black/15 text-black shadow-lg hover:bg-black hover:text-white hover:border-black transition-all duration-300 cursor-pointer group"
     >
       {isMuted || !isPlaying ? (
