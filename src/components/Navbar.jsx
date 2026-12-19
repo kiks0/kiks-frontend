@@ -193,12 +193,22 @@ const Navbar = () => {
             {/* Left: Mobile Menu & Search */}
             <motion.div 
               variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } } }}
-              className="flex items-center space-x-3.5 px-1"
+              className="flex items-center space-x-1.5 px-1"
             >
-              <button className="hover:text-gold-400 transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+              <button
+                type="button"
+                aria-label="Toggle menu"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer ${isScrolled || isWhiteThemePage || isMobileMenuOpen ? 'text-black/80 hover:text-black hover:bg-black/[0.06]' : 'text-white/85 hover:text-white hover:bg-white/15'}`}
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
                 {isMobileMenuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
               </button>
-              <button className="hover:text-gold-400 transition-colors" onClick={() => { setIsSearchOpen(true); setIsMobileMenuOpen(false); }}>
+              <button
+                type="button"
+                aria-label="Search fragrances"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer ${isScrolled || isWhiteThemePage || isMobileMenuOpen ? 'text-black/80 hover:text-black hover:bg-black/[0.06]' : 'text-white/85 hover:text-white hover:bg-white/15'}`}
+                onClick={() => { setIsSearchOpen(true); setIsMobileMenuOpen(false); }}
+              >
                 <Search size={18} strokeWidth={1.5} />
               </button>
             </motion.div>
@@ -230,22 +240,27 @@ const Navbar = () => {
             {/* Right: Mobile Icons */}
             <motion.div 
               variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } } }}
-              className="flex items-center space-x-3.5 px-1"
+              className="flex items-center space-x-1.5 px-1"
             >
-              <Link to="/account" className="hover:text-gold-400 transition-colors">
+              <Link
+                to="/account"
+                aria-label="Account"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 ${isScrolled || isWhiteThemePage || isMobileMenuOpen ? 'text-black/80 hover:text-black hover:bg-black/[0.06]' : 'text-white/85 hover:text-white hover:bg-white/15'}`}
+              >
                 <User size={18} strokeWidth={1.5} />
               </Link>
               <button
                 type="button"
+                aria-label="Shopping bag"
                 onClick={(e) => {
                   e.preventDefault();
                   setIsCartOpen(true);
                 }}
-                className="hover:text-gold-400 transition-colors relative flex items-center justify-center"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 relative cursor-pointer ${isScrolled || isWhiteThemePage || isMobileMenuOpen ? 'text-black/80 hover:text-black hover:bg-black/[0.06]' : 'text-white/85 hover:text-white hover:bg-white/15'}`}
               >
                 <ShoppingBag size={18} strokeWidth={1.5} />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-black text-white text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[1px] leading-none">
+                  <span className="absolute top-1 right-1 bg-black text-white ring-1 ring-white/40 text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[0.5px] leading-none">
                     {cartCount}
                   </span>
                 )}
@@ -280,45 +295,88 @@ const Navbar = () => {
               </motion.div>
 
               {/* Right Side Icons - Moved to top row */}
-              <motion.div 
-                variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } } }}
-                className={`flex space-x-4 items-center absolute right-12 ${isScrolled || isWhiteThemePage ? 'text-black/70' : 'text-white/70'}`}
-              >
-                  <button className="hover:text-current hover:opacity-100 transition-all" onClick={() => { setIsSearchOpen(true); setIsMobileMenuOpen(false); }}>
-                    <Search size={18} strokeWidth={1.5} />
-                  </button>
-                  <Link to="/account" className="hover:text-current hover:opacity-100 transition-all">
-                  <User size={18} strokeWidth={1.5} />
-                </Link>
-                <button
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      navigate('/login');
-                    } else {
-                      navigate('/wishlist');
-                    }
-                  }}
-                  className="hover:text-current hover:opacity-100 transition-all relative"
-                >
-                  <Heart size={18} strokeWidth={1.5} />
-                  {wishlistCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-black text-white text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[1px] leading-none">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  onClick={() => setIsCartOpen(true)}
-                  className="hover:text-current hover:opacity-100 transition-all relative"
-                >
-                  <ShoppingBag size={18} strokeWidth={1.5} />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-black text-white text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[1px] leading-none">
-                      {cartCount}
-                    </span>
-                  )}
-                </button>
-              </motion.div>
+              {(() => {
+                const isLightNav = isScrolled || isWhiteThemePage;
+                const iconBtnClass = `group relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer ${
+                  isLightNav
+                    ? 'text-black/65 hover:text-black hover:bg-black/[0.06] hover:ring-1 hover:ring-black/15'
+                    : 'text-white/75 hover:text-white hover:bg-white/15 hover:backdrop-blur-sm hover:ring-1 hover:ring-white/35'
+                }`;
+                const underlineClass = `pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 h-[1px] w-0 group-hover:w-3.5 transition-all duration-300 ${
+                  isLightNav ? 'bg-black' : 'bg-white'
+                }`;
+                const tooltipClass = `pointer-events-none absolute top-full mt-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[8px] tracking-[0.22em] font-sans uppercase whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 z-50 ${
+                  isLightNav
+                    ? 'bg-black text-white shadow-md'
+                    : 'bg-white/95 text-black backdrop-blur-md shadow-md'
+                }`;
+
+                return (
+                  <motion.div
+                    variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } } }}
+                    className="flex space-x-1.5 items-center absolute right-12"
+                  >
+                    <button
+                      type="button"
+                      aria-label="Search"
+                      className={iconBtnClass}
+                      onClick={() => { setIsSearchOpen(true); setIsMobileMenuOpen(false); }}
+                    >
+                      <Search size={18} strokeWidth={1.5} className="transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-[0.5px]" />
+                      <span className={underlineClass} />
+                      <span className={tooltipClass}>Search</span>
+                    </button>
+
+                    <Link
+                      to="/account"
+                      aria-label="Account"
+                      className={iconBtnClass}
+                    >
+                      <User size={18} strokeWidth={1.5} className="transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-[0.5px]" />
+                      <span className={underlineClass} />
+                      <span className={tooltipClass}>Account</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      aria-label="Wishlist"
+                      onClick={() => {
+                        if (!isAuthenticated) {
+                          navigate('/login');
+                        } else {
+                          navigate('/wishlist');
+                        }
+                      }}
+                      className={iconBtnClass}
+                    >
+                      <Heart size={18} strokeWidth={1.5} className="transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-[0.5px]" />
+                      <span className={underlineClass} />
+                      <span className={tooltipClass}>Wishlist</span>
+                      {wishlistCount > 0 && (
+                        <span className="absolute top-1 right-1 bg-black text-white ring-1 ring-white/40 text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[0.5px] leading-none transition-transform duration-300 group-hover:scale-105">
+                          {wishlistCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="Cart"
+                      onClick={() => setIsCartOpen(true)}
+                      className={iconBtnClass}
+                    >
+                      <ShoppingBag size={18} strokeWidth={1.5} className="transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-[0.5px]" />
+                      <span className={underlineClass} />
+                      <span className={tooltipClass}>Cart</span>
+                      {cartCount > 0 && (
+                        <span className="absolute top-1 right-1 bg-black text-white ring-1 ring-white/40 text-[7px] font-bold w-3.5 h-3.5 rounded-full grid place-items-center pt-[0.5px] pl-[0.5px] leading-none transition-transform duration-300 group-hover:scale-105">
+                          {cartCount}
+                        </span>
+                      )}
+                    </button>
+                  </motion.div>
+                );
+              })()}
             </div>
 
               <div

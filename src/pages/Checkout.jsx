@@ -1159,6 +1159,8 @@ const Checkout = () => {
                                                 </p>
                                             )}
                                             <button
+                                                type="button"
+                                                data-kiks-snow-btn="true"
                                                 onClick={() => {
                                                     if (validateForm()) {
                                                         setStep(2);
@@ -1292,6 +1294,8 @@ const Checkout = () => {
                                                     )}
                                                     
                                                     <button
+                                                        type="button"
+                                                        data-kiks-snow-btn="true"
                                                         disabled={isLoading || isValidating || !agreedToTerms || !!validationError}
                                                         onClick={handleSubmitOrder}
                                                         className={`w-full h-16 border border-black text-black text-[13px] font-bold tracking-[0.5em] uppercase transition-all flex flex-col items-center justify-center disabled:bg-neutral-100 disabled:cursor-not-allowed ${isLoading || isValidating || !agreedToTerms || !!validationError ? '' : 'group hover:bg-black hover:text-white'}`}

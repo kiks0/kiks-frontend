@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
+import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Snowflake } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { removeFromCart, updateQuantity, setCart } from '../store/cartSlice';
@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { getFullImageUrl } from '../utils/url';
 import { formatCurrency } from '../utils/currency';
 import { logClientActivity } from '../utils/clientLogger';
+import { CartChristmasSnow } from './FestiveSnow';
 
 const CartDrawer = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -18,6 +19,8 @@ const CartDrawer = ({ isOpen, onClose }) => {
   const { activeCurrency, rates, symbols } = useSelector(state => state.currency);
   const cartCount = items.reduce((acc, item) => acc + item.quantity, 0);
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  const drawerRef = useRef(null);
+  const [continueHovered, setContinueHovered] = useState(false);
 
   // --- REAL-TIME CART SYNC ---
   useEffect(() => {
@@ -126,22 +129,33 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
           {/* Drawer */}
           <motion.div
+            ref={drawerRef}
+            data-kiks-cart="true"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed right-0 top-0 h-full w-[85%] sm:w-[80%] max-w-[360px] sm:max-w-[450px] bg-white z-[200000] shadow-2xl flex flex-col font-sans overflow-hidden"
           >
+            {/* Full-drawer Christmas Eve realistic snow engine */}
+            <CartChristmasSnow containerRef={drawerRef} isOpen={isOpen} />
+
             {/* Header */}
-            <div className="p-4 sm:p-6 md:p-8 border-b border-black/5 flex items-center justify-between bg-white shrink-0">
-              <div className="flex items-center space-x-2.5 sm:space-x-3">
-                <h2 className="text-xs sm:text-base md:text-xl font-black tracking-[0.2em] sm:tracking-[0.3em] text-black uppercase flex items-center">
-                  {t('cart.your_bag')}
-                  {items.some(i => i.isOOS) && (
-                    <span className="ml-2 w-2 h-2 bg-red-500 rounded-full animate-ping" title="OOS Detected" />
-                  )}
-                </h2>
-                <span className="text-[9px] sm:text-[10px] bg-black text-white px-2 py-0.5 rounded-full font-black tracking-widest shadow-xs">{cartCount}</span>
+            <div className="p-4 sm:p-6 md:p-8 border-b border-slate-200/80 flex items-center justify-between kiks-cart-frost-header shrink-0 relative z-10">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center space-x-2.5 sm:space-x-3">
+                  <h2 className="text-xs sm:text-base md:text-xl font-black tracking-[0.2em] sm:tracking-[0.3em] text-black uppercase flex items-center">
+                    {t('cart.your_bag')}
+                    {items.some(i => i.isOOS) && (
+                      <span className="ml-2 w-2 h-2 bg-red-500 rounded-full animate-ping" title="OOS Detected" />
+                    )}
+                  </h2>
+                  <span className="text-[9px] sm:text-[10px] bg-black text-white px-2 py-0.5 rounded-full font-black tracking-widest shadow-xs">{cartCount}</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-[8px] sm:text-[9px] tracking-[0.24em] uppercase font-bold text-slate-600">
+                  <Snowflake size={10} className="text-slate-500 animate-spin" style={{ animationDuration: '14s' }} />
+                  <span>Christmas Eve Edition</span>
+                </div>
               </div>
               <button
                 onClick={onClose}
@@ -259,14 +273,15 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
             {/* Footer / Summary */}
             {items.length > 0 && (
-              <div className="p-4 sm:p-6 md:p-8 border-t border-black/10 bg-neutral-50/80 shrink-0">
+              <div className="p-4 sm:p-6 md:p-8 border-t border-slate-200/80 kiks-cart-frost-footer shrink-0 relative z-10">
                 <div className="flex items-center justify-between mb-5 sm:mb-6">
                   <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.3em] text-black/50 uppercase font-black">{t('cart.subtotal')}</span>
                   <span className="text-base sm:text-lg font-black tracking-widest text-black">{formatCurrency(total || 0, activeCurrency, rates, symbols)}</span>
                 </div>
 
-                <div className="space-y-2 sm:space-y-3">
+                <div className="space-y-3 sm:space-y-3.5">
                   <button
+                    data-kiks-snow={items.some(i => i.isOOS) ? undefined : 'dark'}
                     disabled={items.length === 0}
                     onClick={() => {
                       const oosItems = items.filter(i => i.isOOS);
@@ -291,8 +306,11 @@ const CartDrawer = ({ isOpen, onClose }) => {
                     </span>
                   </button>
                   <button
+                    data-kiks-snow={continueHovered ? 'dark' : 'light'}
+                    onMouseEnter={() => setContinueHovered(true)}
+                    onMouseLeave={() => setContinueHovered(false)}
                     onClick={onClose}
-                    className="w-full py-3 sm:py-3.5 flex items-center justify-center border border-black/15 bg-white text-black text-[9px] sm:text-[10px] font-bold tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-black hover:text-white transition-all rounded-xs shadow-xs"
+                    className="w-full py-3 sm:py-3.5 flex items-center justify-center border border-black/25 bg-white text-black text-[9px] sm:text-[10px] font-bold tracking-[0.2em] sm:tracking-[0.3em] uppercase hover:bg-black hover:text-white transition-all rounded-xs shadow-xs"
                   >
                     {t('cart.continue')}
                   </button>

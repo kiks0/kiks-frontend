@@ -1088,6 +1088,8 @@ const ProductDetail = () => {
                         >
                             <div className="flex flex-row gap-2 md:gap-4 w-full">
                                 <button
+                                    type="button"
+                                    data-kiks-snow-btn="true"
                                     onClick={handleAddToCart}
                                     disabled={isAdding || isAdded}
                                     className={`flex-1 h-12 md:h-14 border border-black text-[9px] md:text-[11px] font-black tracking-[0.2em] md:tracking-[0.4em] uppercase transition-all duration-500 active:scale-[0.98] flex items-center justify-center ${isAdding || isAdded ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'}`}
@@ -1101,6 +1103,8 @@ const ProductDetail = () => {
                                     )}
                                 </button>
                                 <button
+                                    type="button"
+                                    data-kiks-snow-btn="true"
                                     onClick={handleBuyNow}
                                     className="flex-1 h-12 md:h-14 bg-black text-white border border-black text-[9px] md:text-[11px] font-black tracking-[0.2em] md:tracking-[0.4em] uppercase hover:bg-black/90 transition-all duration-500 active:scale-[0.98]"
                                 >

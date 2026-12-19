@@ -18,6 +18,7 @@ import CartSync from './components/CartSync';
 import AuthModal from './components/AuthModal';
 import WishlistAuthPopup from './components/WishlistAuthPopup';
 import PageLoader from './components/PageLoader';
+import { FestiveWebsiteSnow } from './components/FestiveSnow';
 
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -123,6 +124,7 @@ function App() {
         <CartSync />
         <AuthModal />
         <WishlistAuthPopup />
+        <FestiveWebsiteSnow />
         <Navbar />
         <main className="flex-grow">
           <Suspense fallback={<PageLoader fullScreen />}>
