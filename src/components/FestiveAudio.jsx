@@ -3,147 +3,14 @@ import { useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 
 const MUTE_STORAGE_KEY = 'kiks_festive_audio_muted';
-const CUSTOM_AUDIO_PATH = '/christmas-ambience.mp3';
-
-const midiToFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
-
-// Curated public-domain Jingle Bells instrumental arrangement (C Major, 4/4 time)
-// Format: [melodyMidi | null, bassMidi | null, padChordMidis | null, durationBeats]
-const SCORE_STEPS = [
-  // Chorus: "Jingle bells, jingle bells, jingle all the way"
-  [76, 48, [60, 64, 67], 1.0], // E5 over C maj
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 2.0],         // E5
-
-  [76, 48, [60, 64, 67], 1.0], // E5
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 2.0],         // E5
-
-  [76, 48, [60, 64, 67], 1.0], // E5
-  [79, null, null, 1.0],       // G5
-  [72, 55, null, 1.5],         // C5
-  [74, null, null, 0.5],       // D5
-  [76, 48, [60, 64, 67], 4.0], // E5
-
-  // "Oh what fun it is to ride in a one-horse open sleigh"
-  [77, 41, [60, 65, 69], 1.0], // F5 over F maj
-  [77, null, null, 1.0],       // F5
-  [77, 53, null, 1.5],         // F5
-  [77, null, null, 0.5],       // F5
-
-  [77, 48, [60, 64, 67], 1.0], // F5 over C maj
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 1.0],         // E5
-  [76, null, null, 0.5],       // E5
-  [76, null, null, 0.5],       // E5
-
-  [76, 50, [62, 66, 69], 1.0], // E5 over D7
-  [74, null, null, 1.0],       // D5
-  [74, 57, null, 1.0],         // D5
-  [76, null, null, 1.0],       // E5
-  [74, 43, [59, 62, 67], 2.0], // D5 over G7
-  [79, 55, null, 2.0],         // G5
-
-  // Chorus reprise ending: "...one-horse open sleigh!"
-  [76, 48, [60, 64, 67], 1.0], // E5 over C maj
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 2.0],         // E5
-
-  [76, 48, [60, 64, 67], 1.0], // E5
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 2.0],         // E5
-
-  [76, 48, [60, 64, 67], 1.0], // E5
-  [79, null, null, 1.0],       // G5
-  [72, 55, null, 1.5],         // C5
-  [74, null, null, 0.5],       // D5
-  [76, 48, [60, 64, 67], 4.0], // E5
-
-  [77, 41, [60, 65, 69], 1.0], // F5 over F maj
-  [77, null, null, 1.0],       // F5
-  [77, 53, null, 1.5],         // F5
-  [77, null, null, 0.5],       // F5
-
-  [77, 48, [60, 64, 67], 1.0], // F5 over C maj
-  [76, null, null, 1.0],       // E5
-  [76, 55, null, 1.0],         // E5
-  [76, null, null, 0.5],       // E5
-  [76, null, null, 0.5],       // E5
-
-  [79, 43, [59, 62, 65], 1.0], // G5 over G7
-  [79, null, null, 1.0],       // G5
-  [77, 55, null, 1.0],         // F5
-  [74, null, null, 1.0],       // D5
-  [72, 48, [60, 64, 67], 4.0], // C5 resolving rest
-
-  // Verse: "Dashing through the snow, in a one-horse open sleigh..."
-  [67, 48, [60, 64, 67], 1.0], // G4 over C maj
-  [76, null, null, 1.0],       // E5
-  [74, 55, null, 1.0],         // D5
-  [72, null, null, 1.0],       // C5
-  [67, 48, [60, 64, 67], 3.0], // G4
-  [67, null, null, 0.5],       // G4
-  [67, 55, null, 0.5],         // G4
-
-  [67, 48, [60, 64, 67], 1.0], // G4
-  [76, null, null, 1.0],       // E5
-  [74, 55, null, 1.0],         // D5
-  [72, null, null, 1.0],       // C5
-  [69, 41, [60, 65, 69], 4.0], // A4 over F maj
-
-  [69, 41, [60, 65, 69], 1.0], // A4
-  [77, null, null, 1.0],       // F5
-  [76, 53, null, 1.0],         // E5
-  [74, null, null, 1.0],       // D5
-  [71, 43, [59, 62, 65], 4.0], // B4 over G7
-
-  [79, 43, [59, 62, 65], 1.0], // G5
-  [79, null, null, 1.0],       // G5
-  [77, 55, null, 1.0],         // F5
-  [74, null, null, 1.0],       // D5
-  [76, 48, [60, 64, 67], 4.0], // E5 over C maj
-
-  [67, 48, [60, 64, 67], 1.0], // G4
-  [76, null, null, 1.0],       // E5
-  [74, 55, null, 1.0],         // D5
-  [72, null, null, 1.0],       // C5
-  [67, 48, [60, 64, 67], 3.0], // G4
-  [67, null, null, 0.5],       // G4
-  [67, 55, null, 0.5],         // G4
-
-  [67, 48, [60, 64, 67], 1.0], // G4
-  [76, null, null, 1.0],       // E5
-  [74, 55, null, 1.0],         // D5
-  [72, null, null, 1.0],       // C5
-  [69, 41, [60, 65, 69], 4.0], // A4 over F maj
-
-  [69, 41, [60, 65, 69], 1.0], // A4
-  [77, null, null, 1.0],       // F5
-  [76, 53, null, 1.0],         // E5
-  [74, null, null, 1.0],       // D5
-  [79, 48, [60, 64, 67], 1.0], // G5 over C maj
-  [79, null, null, 1.0],       // G5
-  [79, 55, null, 1.0],         // G5
-  [79, null, null, 0.5],       // G5
-  [79, null, null, 0.5],       // G5
-
-  [81, 43, [59, 62, 65], 1.0], // A5 over G7
-  [79, null, null, 1.0],       // G5
-  [77, 55, null, 1.0],         // F5
-  [74, null, null, 1.0],       // D5
-  [72, 48, [60, 64, 67], 4.0], // C5 resolving rest
-
-  [null, null, null, 2.0],     // Gentle breathing pause before loop
-];
-
-const BEAT_SECONDS = 0.48; // Warm festive ~125 BPM instrumental pace
+const AUDIO_SRC = '/christmas-ambience.mp3';
+const TARGET_VOLUME = 0.65;
 
 /**
- * Soft Background Christmas Music Loop + Luxury Mute Toggle:
- * - Plays `/christmas-ambience.mp3` if placed inside `public/`, or automatically plays
- *   a warm felt-piano & celesta Christmas Eve arrangement generated locally via Web Audio API.
- * - Starts on the user's first page interaction unless muted (`localStorage`).
- * - Automatically pauses on tab switch and stays completely disabled on `/admin`.
+ * Lightweight MP3 Background Christmas Audio + Luxury Mute Toggle:
+ * - Uses native HTML5 <audio> (`preload="none"`, `loop`) so there is zero Web Audio CPU load.
+ * - Starts smoothly on the visitor's first interaction unless muted (`localStorage`).
+ * - Pauses automatically on tab switch, lifts above the Cookie Banner on mobile, and disables on /admin.
  */
 const FestiveAudio = () => {
   const { pathname } = useLocation();
@@ -168,242 +35,103 @@ const FestiveAudio = () => {
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
 
-  const audioElRef = useRef(null);
-  const hasCustomMp3Ref = useRef(false);
-  const ctxRef = useRef(null);
-  const warmthFilterRef = useRef(null);
-  const masterGainRef = useRef(null);
-  const stepIndexRef = useRef(0);
-  const nextNoteTimeRef = useRef(0);
-  const schedulerIdRef = useRef(null);
+  const audioRef = useRef(null);
+  const fadeRafRef = useRef(0);
+  const isStartingRef = useRef(false);
+  const hasUnlockedRef = useRef(false);
 
-  const scheduleVoice = (ctx, destination, freq, startTime, durationSec, peakGain, isPad = false) => {
-    if (!ctx || !destination) return;
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const env = ctx.createGain();
-
-    if (isPad) {
-      osc1.type = 'sine';
-      osc2.type = 'triangle';
-      osc1.frequency.setValueAtTime(freq, startTime);
-      osc2.frequency.setValueAtTime(freq * 1.002, startTime);
-
-      const padMix = ctx.createGain();
-      padMix.gain.value = 0.22;
-      osc2.connect(padMix);
-      padMix.connect(env);
-      osc1.connect(env);
-
-      env.gain.setValueAtTime(0.0001, startTime);
-      env.gain.linearRampToValueAtTime(peakGain, startTime + Math.min(0.8, durationSec * 0.35));
-      env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.9);
-      env.connect(destination);
-
-      osc1.start(startTime);
-      osc2.start(startTime);
-      osc1.stop(startTime + durationSec + 1.05);
-      osc2.stop(startTime + durationSec + 1.05);
-      return;
+  const stopFade = () => {
+    if (fadeRafRef.current) {
+      cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = 0;
     }
-
-    // Warm felt-piano + boutique celesta timbre
-    osc1.type = 'sine';
-    osc2.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, startTime);
-    osc2.frequency.setValueAtTime(freq * 2, startTime);
-
-    const osc2Gain = ctx.createGain();
-    osc2Gain.gain.setValueAtTime(0.14, startTime);
-    osc2Gain.gain.exponentialRampToValueAtTime(0.015, startTime + Math.min(0.95, durationSec));
-    osc2.connect(osc2Gain);
-    osc2Gain.connect(env);
-    osc1.connect(env);
-
-    env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(peakGain, startTime + 0.022);
-    env.gain.exponentialRampToValueAtTime(peakGain * 0.36, startTime + 0.34);
-    env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 1.35);
-    env.connect(destination);
-
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + durationSec + 1.5);
-    osc2.stop(startTime + durationSec + 1.5);
   };
 
-  const ensureSynthGraph = () => {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-
-    if (!ctxRef.current) {
-      const ctx = new AudioCtx();
-      const master = ctx.createGain();
-      master.gain.value = 0.0001;
-
-      const warmthFilter = ctx.createBiquadFilter();
-      warmthFilter.type = 'lowpass';
-      warmthFilter.frequency.value = 1580;
-      warmthFilter.Q.value = 0.65;
-
-      // Soft boutique room echo network
-      const delayL = ctx.createDelay(1.0);
-      const delayR = ctx.createDelay(1.0);
-      delayL.delayTime.value = 0.29;
-      delayR.delayTime.value = 0.41;
-
-      const feedbackL = ctx.createGain();
-      const feedbackR = ctx.createGain();
-      feedbackL.gain.value = 0.24;
-      feedbackR.gain.value = 0.22;
-
-      const wetFilter = ctx.createBiquadFilter();
-      wetFilter.type = 'lowpass';
-      wetFilter.frequency.value = 1080;
-
-      const wetMix = ctx.createGain();
-      wetMix.gain.value = 0.32;
-
-      warmthFilter.connect(master);
-
-      warmthFilter.connect(delayL);
-      warmthFilter.connect(delayR);
-      delayL.connect(feedbackL);
-      feedbackL.connect(delayR);
-      delayR.connect(feedbackR);
-      feedbackR.connect(delayL);
-
-      delayL.connect(wetFilter);
-      delayR.connect(wetFilter);
-      wetFilter.connect(wetMix);
-      wetMix.connect(master);
-
-      master.connect(ctx.destination);
-
-      ctxRef.current = ctx;
-      warmthFilterRef.current = warmthFilter;
-      masterGainRef.current = master;
+  const getAudio = () => {
+    if (!audioRef.current) {
+      const el = new Audio(AUDIO_SRC);
+      el.loop = true;
+      el.preload = 'none';
+      el.volume = 0;
+      el.setAttribute('playsinline', '');
+      el.addEventListener('ended', () => {
+        if (!el.loop) setIsPlaying(false);
+      });
+      el.addEventListener('error', () => {
+        setIsPlaying(false);
+      });
+      audioRef.current = el;
     }
+    return audioRef.current;
+  };
 
-    return ctxRef.current;
+  const fadeVolumeTo = (el, target, durationMs = 600, onDone) => {
+    stopFade();
+    const startVol = el.volume;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      el.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * t));
+      if (t < 1) {
+        fadeRafRef.current = requestAnimationFrame(step);
+      } else {
+        fadeRafRef.current = 0;
+        onDone?.();
+      }
+    };
+    fadeRafRef.current = requestAnimationFrame(step);
   };
 
   const pausePlayback = () => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-    }
-    if (schedulerIdRef.current) {
-      window.clearInterval(schedulerIdRef.current);
-      schedulerIdRef.current = null;
-    }
-    if (ctxRef.current && ctxRef.current.state === 'running') {
-      const now = ctxRef.current.currentTime;
-      const master = masterGainRef.current;
-      if (master) {
-        master.gain.cancelScheduledValues(now);
-        master.gain.setValueAtTime(master.gain.value, now);
-        master.gain.linearRampToValueAtTime(0.0001, now + 0.18);
-      }
-      ctxRef.current.suspend().catch(() => {});
+    isStartingRef.current = false;
+    stopFade();
+    const el = audioRef.current;
+    if (el && !el.paused) {
+      el.pause();
     }
     setIsPlaying(false);
   };
 
   const startPlayback = async () => {
     if (isAdminRef.current || isMutedRef.current || document.hidden) return;
-
-    // 1. Optional custom MP3 if user placed /public/christmas-ambience.mp3
-    if (hasCustomMp3Ref.current && audioElRef.current) {
-      if (!audioElRef.current.paused) return;
-      try {
-        audioElRef.current.volume = 0.42;
-        await audioElRef.current.play();
-        setIsPlaying(true);
-        return;
-      } catch {
-        return;
-      }
-    }
-
-    // 2. Built-in warm Web Audio Christmas loop
-    const ctx = ensureSynthGraph();
-    if (!ctx) return;
-
-    if (ctx.state === 'running' && isPlayingRef.current && schedulerIdRef.current) {
+    const el = getAudio();
+    if (!el.paused) {
+      stopFade();
+      fadeVolumeTo(el, TARGET_VOLUME, 400);
+      setIsPlaying(true);
       return;
     }
-
-    if (ctx.state === 'suspended') {
-      try {
-        await ctx.resume();
-      } catch {
+    if (isAdminRef.current || isMutedRef.current || document.hidden || isStartingRef.current) return;
+    isStartingRef.current = true;
+    try {
+      const el = getAudio();
+      if (!el.paused) {
+        stopFade();
+        fadeVolumeTo(el, TARGET_VOLUME, 400);
+        setIsPlaying(true);
         return;
       }
+      el.volume = 0;
+      await el.play();
+      fadeVolumeTo(el, TARGET_VOLUME, 700);
+      if (isMutedRef.current || isAdminRef.current || document.hidden) {
+        el.pause();
+        return;
+      }
+      hasUnlockedRef.current = true;
+      fadeVolumeTo(el, TARGET_VOLUME, 650);
+      setIsPlaying(true);
+    } catch {
+      // Browser autoplay policy waiting for a valid user gesture
+    } finally {
+      isStartingRef.current = false;
     }
-
-    if (ctx.state !== 'running') return;
-
-    const now = ctx.currentTime;
-    const master = masterGainRef.current;
-    master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
-    master.gain.linearRampToValueAtTime(0.84, now + 1.1);
-
-    if (nextNoteTimeRef.current < now) {
-      nextNoteTimeRef.current = now + 0.08;
-    }
-
-    if (!schedulerIdRef.current) {
-      schedulerIdRef.current = window.setInterval(() => {
-        const c = ctxRef.current;
-        const dest = warmthFilterRef.current;
-        if (!c || !dest || isMutedRef.current || isAdminRef.current || document.hidden) return;
-        if (c.state !== 'running') return;
-
-        while (nextNoteTimeRef.current < c.currentTime + 0.9) {
-          const [melodyMidi, bassMidi, chordMidis, beats] = SCORE_STEPS[stepIndexRef.current];
-          const dur = beats * BEAT_SECONDS;
-          const t = nextNoteTimeRef.current;
-
-          if (melodyMidi !== null) {
-            scheduleVoice(c, dest, midiToFreq(melodyMidi), t, dur, 0.18, false);
-          }
-          if (bassMidi !== null) {
-            scheduleVoice(c, dest, midiToFreq(bassMidi), t, dur * 1.45, 0.115, false);
-          }
-          if (Array.isArray(chordMidis)) {
-            for (let k = 0; k < chordMidis.length; k++) {
-              scheduleVoice(c, dest, midiToFreq(chordMidis[k]), t, BEAT_SECONDS * 4.2, 0.032, true);
-            }
-          }
-
-          stepIndexRef.current = (stepIndexRef.current + 1) % SCORE_STEPS.length;
-          nextNoteTimeRef.current += dur;
-        }
-      }, 150);
-    }
-
-    setIsPlaying(true);
   };
 
   useEffect(() => {
-    let active = true;
-
-    // Check safely if a custom MP3 file exists in /public without triggering Vite HTML fallback
-    fetch(CUSTOM_AUDIO_PATH, { method: 'HEAD' })
-      .then((res) => {
-        const ct = res.headers.get('content-type') || '';
-        if (active && res.ok && ct.startsWith('audio/')) {
-          hasCustomMp3Ref.current = true;
-          const el = new Audio(CUSTOM_AUDIO_PATH);
-          el.loop = true;
-          el.preload = 'none';
-          audioElRef.current = el;
-        }
-      })
-      .catch(() => {});
-
     const handleFirstInteraction = (e) => {
+      if (hasUnlockedRef.current || isPlayingRef.current || isMutedRef.current || isAdminRef.current) return;
       if (e?.target?.closest?.('[data-kiks-audio-toggle="true"]')) return;
       if (isPlayingRef.current || isMutedRef.current || isAdminRef.current) return;
       startPlayback();
@@ -417,61 +145,34 @@ const FestiveAudio = () => {
       }
     };
 
-    window.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+    window.addEventListener('click', handleFirstInteraction, { passive: true });
+    window.addEventListener('touchend', handleFirstInteraction, { passive: true });
     window.addEventListener('keydown', handleFirstInteraction, { passive: true });
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      active = false;
-      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('click', handleFirstInteraction);
+      window.removeEventListener('touchend', handleFirstInteraction);
       window.removeEventListener('keydown', handleFirstInteraction);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      pausePlayback();
-      if (ctxRef.current) {
-        ctxRef.current.close().catch(() => {});
-        ctxRef.current = null;
+      stopFade();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+        audioRef.current = null;
       }
-      audioElRef.current = null;
     };
   }, []);
 
-  // Immediately stop audio on /admin, resume cleanly when leaving /admin (if unmuted)
   useEffect(() => {
     if (isAdmin) {
       pausePlayback();
-    } else if (!isMuted && !isPlaying) {
-      if (ctxRef.current && ctxRef.current.state === 'suspended') {
-        startPlayback();
-      }
+    } else if (!isMuted && !isPlaying && audioRef.current) {
+      startPlayback();
     }
   }, [isAdmin]);
 
-  const handleToggleSound = (e) => {
-    e.stopPropagation();
-
-    // If audio is unmuted in preference but waiting for first gesture, clicking the pill starts it
-    if (!isMuted && !isPlaying) {
-      startPlayback();
-      return;
-    }
-
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    isMutedRef.current = nextMuted;
-    try {
-      localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? '1' : '0');
-    } catch {
-      // Ignore storage failures in private browsing
-    }
-
-    if (nextMuted) {
-      pausePlayback();
-    } else {
-      startPlayback();
-    }
-  };
-
-  // On mobile viewports, smoothly lift audio pill above Cookie Banner so "I Accept" is never blocked
+  // On mobile viewports, lift pill above Cookie Banner so "I Accept" is never blocked
   useEffect(() => {
     const updateOffset = () => {
       if (window.innerWidth >= 768) {
@@ -495,6 +196,30 @@ const FestiveAudio = () => {
       window.removeEventListener('resize', updateOffset);
     };
   }, []);
+
+  const handleToggleSound = (e) => {
+    e.stopPropagation();
+
+    if (!isMuted && !isPlaying) {
+      startPlayback();
+      return;
+    }
+
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    isMutedRef.current = nextMuted;
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? '1' : '0');
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+
+    if (nextMuted) {
+      pausePlayback();
+    } else {
+      startPlayback();
+    }
+  };
 
   if (isAdmin) return null;
 
