@@ -96,10 +96,17 @@ const Checkout = () => {
     const [upiSettings, setUpiSettings] = useState({ enabled: true, percent: 5 });
     const [partialCodSettings, setPartialCodSettings] = useState({ enabled: true, percent: 30 });
     const [deliverySettings, setDeliverySettings] = useState({ enabled: true });
+    const [freeGiftSettings, setFreeGiftSettings] = useState({
+        enabled: true,
+        title: 'DIY Snow Lamp',
+        subtitle: 'Complimentary Christmas Edition Gift',
+        minAmount: 1499,
+        imageUrl: ''
+    });
     const [checkoutDeliveryEstimate, setCheckoutDeliveryEstimate] = useState(null);
 
     useEffect(() => {
-        fetch(`${API_URL}/api/settings`)
+        fetch(`${API_URL}/api/settings`, { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
                 if (data) {
@@ -114,6 +121,13 @@ const Checkout = () => {
                     setPartialCodSettings({
                         enabled: data.partial_cod_enabled !== undefined ? Boolean(data.partial_cod_enabled) : true,
                         percent: data.partial_cod_deposit_percent !== undefined ? Number(data.partial_cod_deposit_percent) : 30
+                    });
+                    setFreeGiftSettings({
+                        enabled: data.free_gift_enabled !== undefined ? Boolean(data.free_gift_enabled) : true,
+                        title: data.free_gift_title || 'DIY Snow Lamp',
+                        subtitle: data.free_gift_subtitle || 'Complimentary Christmas Edition Gift',
+                        minAmount: data.free_gift_min_amount !== undefined ? Math.max(0, Number(data.free_gift_min_amount) || 0) : 1499,
+                        imageUrl: data.free_gift_image_url || ''
                     });
                 }
             })
@@ -1375,6 +1389,30 @@ const Checkout = () => {
                                         </div>
                                     </div>
                                 ))}
+
+                                {freeGiftSettings.enabled && items.length > 0 && subtotal >= freeGiftSettings.minAmount && (
+                                    <div className="flex space-x-6 border border-emerald-700/20 bg-emerald-50/40 p-3">
+                                        <div className="w-20 h-24 flex-shrink-0 bg-white overflow-hidden border border-black/5 flex items-center justify-center">
+                                            {freeGiftSettings.imageUrl ? (
+                                                <img src={getFullImageUrl(freeGiftSettings.imageUrl)} alt={freeGiftSettings.title} className="w-full h-full object-contain p-1.5" />
+                                            ) : (
+                                                <Gift size={24} strokeWidth={1.3} className="text-black/70" />
+                                            )}
+                                        </div>
+                                        <div className="flex-grow flex flex-col justify-center">
+                                            <span className="text-[8px] font-black tracking-[0.2em] uppercase text-emerald-700 mb-1">Complimentary Holiday Gift</span>
+                                            <h4 className="text-[12px] font-serif tracking-widest uppercase text-black mb-1 font-medium">
+                                                Free Gift: {freeGiftSettings.title}
+                                            </h4>
+                                            <p className="text-[9px] tracking-[0.3em] text-black/60 uppercase font-semibold">Qty 1 • {freeGiftSettings.subtitle}</p>
+                                            <div className="mt-2">
+                                                <span className="text-[11px] font-bold tracking-widest text-emerald-700 uppercase">
+                                                    COMPLIMENTARY • FREE
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Promo Code Section */}

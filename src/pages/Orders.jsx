@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, ArrowLeft, Loader2, Package, Truck, CheckCircle, ChevronDown, ChevronUp, MapPin, Calendar, CreditCard, FileText, XCircle, AlertCircle } from 'lucide-react';
+import { ShoppingBag, ArrowLeft, Loader2, Package, Truck, CheckCircle, ChevronDown, ChevronUp, MapPin, Calendar, CreditCard, FileText, XCircle, AlertCircle, Gift } from 'lucide-react';
 import PageLoader from '../components/PageLoader';
 import ActionLoader from '../components/ActionLoader';
 import { generateInvoice } from '../utils/generateInvoice';
@@ -228,8 +228,32 @@ const Orders = () => {
                                                         </h3>
                                                         <div className="space-y-4 md:space-y-6">
                                                             {order.items?.map((item, idx) => {
+                                                                const isFreeGift = item.size === 'FREE GIFT' || !item.product_id;
                                                                 const variantQuery = item.size || item.variantName || '';
                                                                 const linkUrl = `/product/${item.slug || item.product_id}${variantQuery ? `?variant=${encodeURIComponent(variantQuery)}` : ''}`;
+                                                                if (isFreeGift) {
+                                                                    return (
+                                                                        <div key={idx} className="flex gap-4 items-start p-3 rounded-sm border border-emerald-200 bg-emerald-50/40">
+                                                                            <div className="w-14 h-18 sm:w-16 sm:h-20 bg-white border border-black/10 rounded-xs overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                                                                {item.image_url ? (
+                                                                                    <img src={item.image_url} alt={item.product_name} className="w-full h-full object-contain p-1.5" />
+                                                                                ) : (
+                                                                                    <Gift size={20} strokeWidth={1.4} className="text-emerald-700" />
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="flex-grow min-w-0 py-1">
+                                                                                <span className="text-[8px] font-black tracking-widest uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-xs inline-block mb-1">
+                                                                                    Complimentary Gift
+                                                                                </span>
+                                                                                <h4 className="text-[12px] sm:text-[13px] font-serif font-bold tracking-wider uppercase mb-1 truncate text-black">{item.product_name}</h4>
+                                                                                <p className="text-[10px] text-neutral-500 font-medium">Quantity: {item.quantity}</p>
+                                                                                <p className="text-[11px] font-bold text-emerald-700 mt-1.5 uppercase tracking-wider">
+                                                                                    Complimentary • Free
+                                                                                </p>
+                                                                            </div>
+                                                                        </div>
+                                                                    );
+                                                                }
                                                                 return (
                                                                 <div key={idx} className="flex gap-4 items-start group/item p-3 rounded-sm border border-neutral-100 bg-neutral-50/50 hover:bg-neutral-50 transition-colors">
                                                                     <Link 

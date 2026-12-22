@@ -7,7 +7,7 @@ import {
   Plus, Trash2, Edit3, Save, X, Eye, EyeOff, CheckCircle, Package, Truck, AlertCircle,
   User, Mail, Phone, MapPin, Calendar, Clock, ArrowRight, Download, Filter, Star, Loader2, Users, Smartphone,
   FileSpreadsheet, ClipboardCheck, Layout, ArrowLeft, Sparkles, CheckCircle2, Upload, ImageIcon,
-  TrendingUp, DollarSign, ClipboardList, PackageCheck, ReceiptText, Ticket, ChevronDown, RefreshCcw, Heart
+  TrendingUp, DollarSign, ClipboardList, PackageCheck, ReceiptText, Ticket, ChevronDown, RefreshCcw, Heart, Gift
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -457,6 +457,17 @@ const Admin = () => {
   // Dedicated Loading States for Checkout Tab Save Buttons
   const [isSavingUpi, setIsSavingUpi] = useState(false);
   const [isSavingPartialCod, setIsSavingPartialCod] = useState(false);
+
+  // Complimentary Free Gift Settings State
+  const [freeGiftSettings, setFreeGiftSettings] = useState({
+    enabled: true,
+    title: 'DIY Snow Lamp',
+    subtitle: 'Complimentary Christmas Edition Gift',
+    min_amount: 1499,
+    image_url: ''
+  });
+  const [isSavingFreeGift, setIsSavingFreeGift] = useState(false);
+  const [isUploadingFreeGiftImage, setIsUploadingFreeGiftImage] = useState(false);
 
   // Expected Delivery Estimator Settings State
   const [deliverySettings, setDeliverySettings] = useState({
@@ -1090,6 +1101,13 @@ const Admin = () => {
           delivery_days_roi: data.delivery_days_roi || '4-6',
           delivery_days_remote: data.delivery_days_remote || '6-8'
         });
+        setFreeGiftSettings({
+          enabled: data.free_gift_enabled !== undefined ? Boolean(data.free_gift_enabled) : true,
+          title: data.free_gift_title || 'DIY Snow Lamp',
+          subtitle: data.free_gift_subtitle || 'Complimentary Christmas Edition Gift',
+          min_amount: data.free_gift_min_amount !== undefined ? Number(data.free_gift_min_amount) : 1499,
+          image_url: data.free_gift_image_url || ''
+        });
       }
       if (showcaseRes.ok) setShowcaseProducts(await showcaseRes.json());
       if (galleryRes.ok) setCommunityGallery(await galleryRes.json());
@@ -1278,6 +1296,78 @@ const Admin = () => {
       }
     } catch (e) { showErrorToast('Network error.'); }
     finally { setIsSavingPartialCod(false); }
+  };
+
+  const handleUploadFreeGiftImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingFreeGiftImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('folder', 'kiks_marketing');
+      const res = await fetch(`${API_URL}/api/upload`, {
+        method: 'POST',
+        headers: {
+          'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
+          'x-auth-token': token,
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setFreeGiftSettings(prev => ({ ...prev, image_url: data.url }));
+        showSuccessToast('Free gift image uploaded to ImageKit.');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showErrorToast(err.msg || 'Image upload failed.');
+      }
+    } catch {
+      showErrorToast('Network error uploading gift image.');
+    } finally {
+      setIsUploadingFreeGiftImage(false);
+    }
+  };
+
+  const handleSaveFreeGiftSettings = async () => {
+    setIsSavingFreeGift(true);
+    try {
+      const res = await fetch(`${API_URL}/api/settings`, {
+        method: 'PUT',
+        headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          free_gift_enabled: Boolean(freeGiftSettings.enabled),
+          free_gift_title: freeGiftSettings.title.trim() || 'DIY Snow Lamp',
+          free_gift_subtitle: freeGiftSettings.subtitle.trim() || 'Complimentary Christmas Edition Gift',
+          free_gift_min_amount: Math.max(0, Number(freeGiftSettings.min_amount) || 0),
+          free_gift_image_url: freeGiftSettings.image_url.trim()
+        })
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        if (updated.free_gift_title === undefined) {
+          showErrorToast('Backend server needs restart (or deploy) so Free Gift fields can save.');
+          return;
+        }
+        setFreeGiftSettings({
+          enabled: updated.free_gift_enabled !== undefined ? Boolean(updated.free_gift_enabled) : true,
+          title: updated.free_gift_title || 'DIY Snow Lamp',
+          subtitle: updated.free_gift_subtitle || 'Complimentary Christmas Edition Gift',
+          min_amount: updated.free_gift_min_amount !== undefined ? Number(updated.free_gift_min_amount) : 1499,
+          image_url: updated.free_gift_image_url || ''
+        });
+        window.dispatchEvent(new CustomEvent('kiks-settings-updated', { detail: updated }));
+        showSuccessToast('Free Gift settings updated successfully.');
+      } else {
+        const errData = await res.json();
+        showErrorToast(errData.error || 'Failed to save Free Gift settings.');
+      }
+    } catch {
+      showErrorToast('Network error.');
+    } finally {
+      setIsSavingFreeGift(false);
+    }
   };
 
   const handleSaveDeliverySettings = async () => {
@@ -5103,6 +5193,149 @@ const Admin = () => {
                         )}
                       </button>
                     </div>
+                  </div>
+                </section>
+
+                {/* COMPLIMENTARY FREE GIFT WITH PURCHASE */}
+                <section className="bg-white border border-black/10 p-4 sm:p-8 md:p-12 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8 border-b border-black/5 pb-5 sm:pb-6">
+                    <div className="space-y-2 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <span className="text-[9px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.3em] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 sm:px-2.5 py-1 uppercase font-bold">
+                          Cart Drawer Freebie System
+                        </span>
+                        {freeGiftSettings.enabled ? (
+                          <span className="text-[8.5px] sm:text-[9px] tracking-wider sm:tracking-widest uppercase font-bold text-emerald-600 bg-emerald-50/50 px-2 sm:px-2.5 py-0.5 border border-emerald-100 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active (₹{Number(freeGiftSettings.min_amount || 0).toLocaleString('en-IN')}+)
+                          </span>
+                        ) : (
+                          <span className="text-[8.5px] sm:text-[9px] tracking-wider sm:tracking-widest uppercase font-bold text-neutral-400 bg-neutral-100 px-2 sm:px-2.5 py-0.5 border border-neutral-200">
+                            Disabled
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-sm sm:text-base md:text-xl font-serif tracking-[0.1em] sm:tracking-[0.15em] uppercase text-black mt-2 flex items-center gap-2">
+                        <Gift size={18} className="text-black" /> Complimentary Free Gift (Cart Progress & Auto-Add)
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-neutral-500 leading-relaxed">
+                        Shows a live unlock progress bar inside the Cart Drawer and automatically adds your free gift (e.g. <strong>DIY Snow Lamp</strong> at <strong>₹0 FREE</strong>) to the Cart, Checkout, Order Email, and Order History once the cart threshold is met. Set Minimum Order to <strong>0</strong> to gift with any perfume.
+                      </p>
+                    </div>
+
+                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-3 bg-neutral-50 border border-black/10 p-2 sm:p-2.5 px-3.5 sm:px-4 flex-shrink-0">
+                      <span className="text-[9px] sm:text-[10px] tracking-widest uppercase font-bold text-black/60">
+                        Status:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFreeGiftSettings(prev => ({ ...prev, enabled: !prev.enabled }))}
+                        className={`px-3.5 sm:px-4 py-1.5 sm:py-2 text-[8.5px] sm:text-[9px] tracking-[0.15em] sm:tracking-[0.2em] uppercase font-black transition-all ${
+                          freeGiftSettings.enabled
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-neutral-200 text-neutral-600 hover:bg-neutral-300'
+                        }`}
+                      >
+                        {freeGiftSettings.enabled ? 'Enabled' : 'Disabled'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Gift Name
+                      </label>
+                      <input
+                        type="text"
+                        value={freeGiftSettings.title}
+                        onChange={(e) => setFreeGiftSettings(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="DIY Snow Lamp"
+                        className="w-full bg-neutral-50 border border-black/10 px-4 py-3 text-sm font-medium text-black focus:border-black outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Minimum Cart Order Value (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={freeGiftSettings.min_amount}
+                        onChange={(e) => setFreeGiftSettings(prev => ({ ...prev, min_amount: e.target.value }))}
+                        placeholder="1499"
+                        className="w-full bg-neutral-50 border border-black/10 px-4 py-3 text-sm font-semibold text-black focus:border-black outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Gift Subtitle / Edition Line
+                      </label>
+                      <input
+                        type="text"
+                        value={freeGiftSettings.subtitle}
+                        onChange={(e) => setFreeGiftSettings(prev => ({ ...prev, subtitle: e.target.value }))}
+                        placeholder="Complimentary Christmas Edition Gift"
+                        className="w-full bg-neutral-50 border border-black/10 px-4 py-3 text-sm font-medium text-black focus:border-black outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-black font-bold block">
+                        Gift Photo (Upload or URL)
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="text"
+                          value={freeGiftSettings.image_url}
+                          onChange={(e) => setFreeGiftSettings(prev => ({ ...prev, image_url: e.target.value }))}
+                          placeholder="https://ik.imagekit.io/..."
+                          className="flex-1 bg-neutral-50 border border-black/10 px-3.5 py-3 text-xs text-black focus:border-black outline-none"
+                        />
+                        <label className="px-3.5 py-3 bg-neutral-100 hover:bg-neutral-200 border border-black/15 text-[9px] font-bold tracking-widest uppercase cursor-pointer flex items-center gap-1.5 shrink-0">
+                          {isUploadingFreeGiftImage ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                          <span>Upload</span>
+                          <input type="file" accept="image/*" onChange={handleUploadFreeGiftImage} className="hidden" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-5 border-t border-black/5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-neutral-50 border border-black/10 flex items-center justify-center overflow-hidden shrink-0">
+                        {freeGiftSettings.image_url ? (
+                          <img src={getFullImageUrl(freeGiftSettings.image_url)} alt="Gift Preview" className="w-full h-full object-contain p-1" />
+                        ) : (
+                          <Gift size={18} className="text-black/60" />
+                        )}
+                      </div>
+                      <div className="text-[11px] text-neutral-600">
+                        <span className="font-bold text-black uppercase block">Free Gift: {freeGiftSettings.title || 'DIY Snow Lamp'}</span>
+                        <span>Unlocks automatically at ₹{Number(freeGiftSettings.min_amount || 0).toLocaleString('en-IN')}+</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveFreeGiftSettings}
+                      disabled={isSavingFreeGift}
+                      className="py-3.5 sm:py-4 px-6 sm:px-8 bg-black text-white text-[10px] tracking-[0.2em] sm:tracking-[0.3em] uppercase font-bold hover:bg-neutral-800 transition-all flex items-center justify-center gap-2.5 shadow-md disabled:bg-neutral-300"
+                    >
+                      {isSavingFreeGift ? (
+                        <>
+                          <Loader2 className="animate-spin" size={14} />
+                          <span>Saving Free Gift...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save size={14} />
+                          <span>Save Free Gift Settings</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </section>
 

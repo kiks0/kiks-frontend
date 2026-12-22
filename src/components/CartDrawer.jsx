@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Snowflake } from 'lucide-react';
+import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Snowflake, Gift, Check } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { removeFromCart, updateQuantity, setCart } from '../store/cartSlice';
@@ -21,10 +21,67 @@ const CartDrawer = ({ isOpen, onClose }) => {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   const drawerRef = useRef(null);
   const [continueHovered, setContinueHovered] = useState(false);
+  const [freeGift, setFreeGift] = useState({
+    enabled: true,
+    title: 'DIY Snow Lamp',
+    subtitle: 'Complimentary Christmas Edition Gift',
+    minAmount: 1499,
+    imageUrl: '',
+  });
 
-  // --- REAL-TIME CART SYNC ---
+  // --- LENIS & BODY SCROLL LOCK WHILE CART IS OPEN ---
   useEffect(() => {
     if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      if (window.lenis) window.lenis.stop();
+    } else {
+      document.body.style.overflow = 'unset';
+      if (window.lenis) window.lenis.start();
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+      if (window.lenis) window.lenis.start();
+    };
+  }, [isOpen]);
+
+  // --- REAL-TIME CART & FREE GIFT SETTINGS SYNC ---
+  useEffect(() => {
+    const syncFreeGiftSettings = () => {
+      fetch(`${API_URL}/api/settings`, { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) {
+            setFreeGift({
+              enabled: data.free_gift_enabled !== undefined ? Boolean(data.free_gift_enabled) : true,
+              title: data.free_gift_title || 'DIY Snow Lamp',
+              subtitle: data.free_gift_subtitle || 'Complimentary Christmas Edition Gift',
+              minAmount: data.free_gift_min_amount !== undefined ? Math.max(0, Number(data.free_gift_min_amount) || 0) : 1499,
+              imageUrl: data.free_gift_image_url || '',
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    const handleSettingsUpdated = (e) => {
+      const data = e?.detail;
+      if (data) {
+        setFreeGift({
+          enabled: data.free_gift_enabled !== undefined ? Boolean(data.free_gift_enabled) : true,
+          title: data.free_gift_title || 'DIY Snow Lamp',
+          subtitle: data.free_gift_subtitle || 'Complimentary Christmas Edition Gift',
+          minAmount: data.free_gift_min_amount !== undefined ? Math.max(0, Number(data.free_gift_min_amount) || 0) : 1499,
+          imageUrl: data.free_gift_image_url || '',
+        });
+      } else {
+        syncFreeGiftSettings();
+      }
+    };
+
+    window.addEventListener('kiks-settings-updated', handleSettingsUpdated);
+
+    if (isOpen) {
+      syncFreeGiftSettings();
       logClientActivity('Opened cart drawer', `Items count: ${items.length}`);
       if (items.length > 0) {
         const syncCart = async () => {
@@ -99,6 +156,9 @@ const CartDrawer = ({ isOpen, onClose }) => {
         syncCart();
       }
     }
+    return () => {
+      window.removeEventListener('kiks-settings-updated', handleSettingsUpdated);
+    };
   }, [isOpen]);
 
   const parsePrice = (price) => {
@@ -113,6 +173,16 @@ const CartDrawer = ({ isOpen, onClose }) => {
       dispatch(updateQuantity({ id, size, quantity: newQty }));
     }
   };
+
+  const cartSubtotal = Number(total) > 0
+    ? Number(total)
+    : items.reduce((acc, i) => acc + parsePrice(i.sale_price || i.price) * (i.quantity || 1), 0);
+  const minThreshold = Math.max(0, Number(freeGift.minAmount) || 0);
+  const freeGiftUnlocked = Boolean(freeGift.enabled && items.length > 0 && cartSubtotal >= minThreshold);
+  const amountRemaining = Math.max(0, minThreshold - cartSubtotal);
+  const giftProgressPct = minThreshold > 0
+    ? Math.min(100, Math.round((cartSubtotal / minThreshold) * 100))
+    : (items.length > 0 ? 100 : 0);
 
   return (
     <AnimatePresence>
@@ -131,11 +201,14 @@ const CartDrawer = ({ isOpen, onClose }) => {
           <motion.div
             ref={drawerRef}
             data-kiks-cart="true"
+            data-lenis-prevent="true"
+            data-lenis-prevent-wheel="true"
+            data-lenis-prevent-touch="true"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 h-full w-[85%] sm:w-[80%] max-w-[360px] sm:max-w-[450px] bg-white z-[200000] shadow-2xl flex flex-col font-sans overflow-hidden"
+            className="fixed right-0 top-0 h-[100dvh] w-[85%] sm:w-[80%] max-w-[360px] sm:max-w-[450px] bg-white z-[200000] shadow-2xl flex flex-col font-sans overflow-hidden"
           >
             {/* Full-drawer Christmas Eve realistic snow engine */}
             <CartChristmasSnow containerRef={drawerRef} isOpen={isOpen} />
@@ -165,8 +238,58 @@ const CartDrawer = ({ isOpen, onClose }) => {
               </button>
             </div>
 
+            {/* Free Gift Progress Tracker */}
+            {freeGift.enabled && (
+              <div className="px-4 sm:px-6 md:px-8 py-3 bg-neutral-50/90 border-b border-black/10 shrink-0 relative z-10">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {freeGiftUnlocked ? (
+                      <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    ) : (
+                      <Gift size={14} strokeWidth={1.6} className="text-black shrink-0" />
+                    )}
+                    <p className="text-[10px] sm:text-[11px] text-black tracking-[0.04em] leading-snug truncate">
+                      {freeGiftUnlocked ? (
+                        <>
+                          Unlocked: <span className="font-bold">Free {freeGift.title}</span> added to bag
+                        </>
+                      ) : items.length === 0 ? (
+                        <>
+                          Free <span className="font-bold">{freeGift.title}</span> on orders above{' '}
+                          <span className="font-bold">{formatCurrency(minThreshold, activeCurrency, rates, symbols)}</span>
+                        </>
+                      ) : (
+                        <>
+                          Add <span className="font-bold">{formatCurrency(amountRemaining, activeCurrency, rates, symbols)}</span> more for a{' '}
+                          <span className="font-bold">FREE {freeGift.title}</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <span className="text-[9px] font-bold tracking-widest uppercase text-black/50 shrink-0">
+                    {giftProgressPct}%
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-black/10 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${giftProgressPct}%` }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                    className={`h-full rounded-full transition-colors ${freeGiftUnlocked ? 'bg-emerald-600' : 'bg-black'}`}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Cart Items */}
-            <div className="flex-grow overflow-y-auto px-4 sm:px-6 md:px-8 py-4 custom-scrollbar">
+            <div
+              data-lenis-prevent="true"
+              data-lenis-prevent-wheel="true"
+              data-lenis-prevent-touch="true"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 md:px-8 py-4 custom-scrollbar"
+            >
               {items.length > 0 ? (
                 <div className="space-y-6 py-2">
                   {items.map((item) => (
@@ -254,6 +377,47 @@ const CartDrawer = ({ isOpen, onClose }) => {
                       </div>
                     </motion.div>
                   ))}
+
+                  {/* Auto-Added Complimentary Free Gift Card */}
+                  {freeGiftUnlocked && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex items-center gap-3.5 sm:gap-4 md:gap-5 border border-emerald-700/20 bg-emerald-50/40 p-2.5 sm:p-3 rounded-xs relative"
+                    >
+                      <div className="w-[64px] sm:w-[72px] aspect-[4/5] bg-white border border-black/10 rounded-xs flex-shrink-0 flex items-center justify-center overflow-hidden">
+                        {freeGift.imageUrl ? (
+                          <img
+                            src={getFullImageUrl(freeGift.imageUrl)}
+                            alt={freeGift.title}
+                            className="w-full h-full object-contain p-1.5"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center gap-1 text-black/70">
+                            <Gift size={22} strokeWidth={1.4} />
+                            <Snowflake size={10} className="text-slate-400" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-grow flex flex-col justify-center gap-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-[8px] sm:text-[9px] font-black tracking-[0.18em] uppercase text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-xs">
+                            Complimentary Gift
+                          </span>
+                          <span className="text-[10px] sm:text-[11px] font-black tracking-widest text-emerald-700 uppercase">
+                            FREE GIFT
+                          </span>
+                        </div>
+                        <h3 className="text-xs sm:text-[13px] font-bold tracking-[0.08em] text-black uppercase leading-tight truncate mt-0.5">
+                          Free Gift: {freeGift.title}
+                        </h3>
+                        <p className="text-[10px] text-black/55 tracking-wide truncate">
+                          {freeGift.subtitle} • Qty 1
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center opacity-40 py-12">
