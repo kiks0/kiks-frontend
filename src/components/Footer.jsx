@@ -6,6 +6,7 @@ import { useDispatch } from 'react-redux';
 import { X, Search } from 'lucide-react';
 import { setCurrency } from '../store/currencySlice';
 import { COUNTRY_MAPPING, applyLocationSettings } from '../utils/i18nUtils';
+import { openCookiePreferences } from '../utils/cookieConsent';
 
 // Inline SVGs for precise identical Chanel reproduction without dependency issues
 const IconInsta = () => <svg xmlns="http://www.w-equiv.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>;
@@ -93,6 +94,15 @@ const Footer = () => {
           <ul className="space-y-3 md:space-y-6">
             <li><Link to="/terms-conditions" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Terms & Conditions</Link></li>
             <li><Link to="/privacy-policy" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Privacy Policy</Link></li>
+            <li>
+              <button
+                type="button"
+                onClick={openCookiePreferences}
+                className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case tracking-normal cursor-pointer p-0 border-0 bg-transparent"
+              >
+                Cookie Settings
+              </button>
+            </li>
             <li><Link to="/disclaimer" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Disclaimer</Link></li>
             <li><Link to="/about" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">About Us</Link></li>
           </ul>

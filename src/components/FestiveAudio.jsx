@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 
-const MUTE_STORAGE_KEY = 'kiks_festive_audio_muted';
+const MUTE_STORAGE_KEY = 'festive_audio_muted';
 const AUDIO_SRC = '/christmas-ambience.mp3';
 const TARGET_VOLUME = 0.65;
 
