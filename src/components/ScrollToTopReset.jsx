@@ -2,7 +2,22 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { logClientActivity } from '../utils/clientLogger';
 
-const SELF_LOGGED_PREFIXES = ['/about', '/blog', '/checkout', '/collection/', '/contact', '/product/', '/wishlist'];
+const ROUTE_LOG_LABELS = {
+  '/fragrance': 'Opened fragrances page',
+  '/login': 'Opened login page',
+  '/register': 'Opened register page',
+  '/orders': 'Opened orders page',
+  '/addresses': 'Opened addresses page',
+  '/account/personal-details': 'Opened personal details page',
+  '/account/security': 'Opened security settings page',
+  '/payment-cancelled': 'Opened payment cancelled page',
+  '/privacy-policy': 'Opened privacy policy page',
+  '/terms-conditions': 'Opened terms & conditions page',
+  '/return-policy': 'Opened return policy page',
+  '/refund-policy': 'Opened refund policy page',
+  '/cancellation-policy': 'Opened cancellation policy page',
+  '/disclaimer': 'Opened disclaimer page',
+};
 
 const ScrollToTopReset = () => {
   const { pathname } = useLocation();
@@ -16,16 +31,13 @@ const ScrollToTopReset = () => {
       window.lenis.scrollTo(0, { immediate: true, force: true });
     }
 
-    // 3. Log routes not already self-logged by individual pages so Admin sees every page visit
-    const lower = pathname.toLowerCase();
-    const isSelfLogged =
-      lower === '/' ||
-      lower === '/account' ||
-      lower.startsWith('/admin') ||
-      SELF_LOGGED_PREFIXES.some((prefix) => lower.startsWith(prefix));
-
-    if (!isSelfLogged) {
-      logClientActivity('Opened page', pathname);
+    // 3. Log only real KIKS pages with clear human-readable names (ignore bot/404 WordPress URLs)
+    const lower = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    if (ROUTE_LOG_LABELS[lower]) {
+      logClientActivity(ROUTE_LOG_LABELS[lower]);
+    } else if (lower.startsWith('/order-success/')) {
+      const orderId = pathname.split('/')[2] || '';
+      logClientActivity('Opened order confirmation page', orderId ? `#${orderId}` : '');
     }
   }, [pathname]);
 
