@@ -32,12 +32,12 @@ const Terms = () => {
         {
             title: "6. Intellectual Property",
             icon: <ShieldCheck size={18} />,
-            content: "All content on this website including logos, text, images, and design is the property of Kiks Ultra Luxury and may not be copied, reproduced, or distributed without written permission."
+            content: "All content on this website including logos, text, images, and design is the property of KIKS Ultra Luxury and may not be copied, reproduced, or distributed without written permission."
         },
         {
             title: "7. Limitation of Liability",
             icon: <AlertTriangle size={18} />,
-            content: "Kiks Ultra Luxury shall not be liable for any indirect, incidental, or consequential damages arising from the use of our website or products."
+            content: "KIKS Ultra Luxury shall not be liable for any indirect, incidental, or consequential damages arising from the use of our website or products."
         },
         {
             title: "8. Governing Law",
@@ -47,7 +47,7 @@ const Terms = () => {
         {
             title: "9. Contact Info",
             icon: <Mail size={18} />,
-            content: "For any questions regarding these Terms and Conditions, please contact our support team at kiksultraluxury@gmail.com. We are here to assist you 24/7."
+            content: "For any questions regarding these Terms and Conditions, please contact our concierge team at kiksultraluxury@gmail.com. We typically respond within 24–48 business hours."
         }
     ];
 
@@ -72,8 +72,9 @@ const Terms = () => {
                         </h1>
                         <div className="w-16 md:w-20 h-px bg-black/10 mx-auto mb-8"></div>
                         <p className="text-black/40 text-[10px] md:text-[11px] font-normal tracking-[0.2em] md:tracking-[0.4em] uppercase max-w-2xl mx-auto leading-loose break-words not-italic">
-                            Welcome to Kiks Ultra Luxury. By accessing <span className="text-black font-bold">kiksultraluxury.com</span>, you agree to comply with and be bound by the following Terms and Conditions.
+                            Welcome to KIKS Ultra Luxury. By accessing <span className="text-black font-bold">kiksultraluxury.com</span>, you agree to comply with and be bound by the following Terms and Conditions.
                         </p>
+                        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-black/35 font-semibold">Last Updated: December 2026</p>
                     </motion.div>
                 </header>
 

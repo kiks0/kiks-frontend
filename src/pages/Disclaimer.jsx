@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { AlertCircle, Shield, Info, Scale, CheckCircle } from 'lucide-react';
+import { AlertCircle, Shield, Info, Scale, CheckCircle, Flame } from 'lucide-react';
 import SEO from '../components/SEO';
 
 const Disclaimer = () => {
@@ -7,27 +7,32 @@ const Disclaimer = () => {
         {
             title: "1. Information Accuracy",
             icon: <Info size={18} />,
-            content: "While we strive for perfection, Kiks Ultra Luxury does not guarantee that all product descriptions, pricing, or other content on this website are 100% accurate, complete, or error-free."
+            content: "While we strive for precision, KIKS Ultra Luxury does not warrant that all fragrance descriptions, notes, pricing, or site content are 100% free of typographical or technical errors. We reserve the right to correct inaccuracies at any time."
         },
         {
-            title: "2. Color & Perception",
+            title: "2. Visuals & Natural Batch Tint",
             icon: <Shield size={18} />,
-            content: "We make every effort to display product colors as accurately as possible. However, actual colors may vary depending on your monitor settings and digital perception."
+            content: "Product appearance may vary slightly depending on screen calibration and studio lighting. Due to natural aromatic oils and maceration, subtle variations in liquid tint across batches may occur without affecting fragrance quality."
         },
         {
-            title: "3. Health & Safety",
+            title: "3. External Use & Skin Safety",
             icon: <AlertCircle size={18} />,
-            content: "Our perfumes are for external use only. We recommend performing a patch test before full application. We are not responsible for any allergic reactions or sensitivities to ingredients."
+            content: "Our perfumes are strictly for external cosmetic use. We strongly recommend performing a patch test on a small area of skin 24 hours before full application. Discontinue use if irritation occurs. KIKS Ultra Luxury is not liable for individual allergies or skin sensitivities."
         },
         {
-            title: "4. External Links",
+            title: "4. Flammability & Storage",
+            icon: <Flame size={18} />,
+            content: "Alcohol-based fine fragrances are flammable. Keep away from open flames, sparks, heat sources, eyes, and broken or irritated skin. Store upright in a cool, dark place out of reach of children."
+        },
+        {
+            title: "5. Performance & External Links",
             icon: <Scale size={18} />,
-            content: "This website may contain links to third-party sites. We are not responsible for the content, privacy policies, or practices of any third-party websites."
+            content: "Fragrance longevity and projection vary naturally with skin chemistry, hydration, and climate. This website may contain links to third-party services; KIKS Ultra Luxury is not responsible for the content or practices of external sites."
         },
         {
-            title: "5. Brand Representation",
+            title: "6. Original Brand & Trademarks",
             icon: <CheckCircle size={18} />,
-            content: "Kiks Ultra Luxury is an independent boutique. All brand names and trademarks mentioned are the property of their respective owners and are used for identification purposes only."
+            content: "KIKS Ultra Luxury is an original luxury fragrance house. All KIKS Ultra Luxury brand names, logos, formulations, bottle designs, and creative assets on kiksultraluxury.com are the exclusive intellectual property of KIKS Ultra Luxury."
         }
     ];
 
@@ -53,6 +58,7 @@ const Disclaimer = () => {
                         <p className="text-black/40 text-[10px] md:text-[11px] font-normal tracking-[0.2em] md:tracking-[0.4em] uppercase max-w-2xl mx-auto leading-loose break-words not-italic">
                             Your trust is our foundation. Please read our legal disclaimer carefully before using <span className="text-black font-bold">kiksultraluxury.com</span>.
                         </p>
+                        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-black/35 font-semibold">Last Updated: December 2026</p>
                     </motion.div>
                 </header>
 

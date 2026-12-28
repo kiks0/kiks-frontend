@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { RotateCcw, Shield, Box, HelpCircle, CheckCircle } from 'lucide-react';
+import { RotateCcw, Shield, Box, HelpCircle, CheckCircle, Truck } from 'lucide-react';
 import SEO from '../components/SEO';
 
 const Returns = () => {
@@ -7,27 +7,32 @@ const Returns = () => {
         {
             title: "1. All Sales Are Final",
             icon: <Shield size={18} />,
-            content: "Due to the luxury and hygienic nature of our fragrances, all sales are final. We do not accept returns, refunds, or exchanges for change of mind or simply not liking the scent."
+            content: "Due to the luxury and hygienic nature of our fragrances, opened, unsealed, or used perfumes cannot be returned. We do not accept returns or exchanges for change of mind or not liking the scent."
         },
         {
-            title: "2. Damaged or Defective Items",
+            title: "2. Damaged, Wrong, or Missing Items",
             icon: <Box size={18} />,
-            content: "We take immense pride in our quality control, but if your product arrives damaged, leaking, or factory defective, we are fully committed to making it right."
+            content: "We take immense pride in our quality control, but if your package arrives damaged, leaking, factory defective, or with a wrong or missing item, KIKS Ultra Luxury will make it right."
         },
         {
-            title: "3. Reporting an Issue",
+            title: "3. Reporting & Unboxing Video",
             icon: <HelpCircle size={18} />,
-            content: "If you receive a defective item, please contact our concierge at kiksultraluxury@gmail.com within 24 hours of delivery. You must include clear unboxing videos and photographic evidence."
+            content: "Please contact our concierge at kiksultraluxury@gmail.com within 24 hours of delivery with your Order ID. You must attach a continuous, unedited unboxing video (from sealed parcel opening) and clear photographs of the shipping label and item."
         },
         {
-            title: "4. Replacement Process",
+            title: "4. Replacement or Refund Fallback",
             icon: <RotateCcw size={18} />,
-            content: "Once our team reviews and approves your claim, we will dispatch a brand new replacement. Please allow 4-5 business days for the replacement package to be delivered."
+            content: "Once your claim is verified and approved, we will dispatch a brand-new replacement within 4-7 business days at no shipping cost. If the replacement item is out of stock, a full refund will be issued to your original payment method within 5-7 business days."
         },
         {
-            title: "5. Inspection & Verification",
+            title: "5. Reverse Pickup & Shipping",
+            icon: <Truck size={18} />,
+            content: "Where reverse pickup is required for a verified wrong or defective item, KIKS Ultra Luxury arranges and covers the pickup. Items must include original packaging, boxes, seals, and any complimentary gifts."
+        },
+        {
+            title: "6. Inspection & Verification",
             icon: <CheckCircle size={18} />,
-            content: "We reserve the right to deny claims if the damage appears intentional, if it is reported after the 24-hour window, or if sufficient proof is not provided."
+            content: "We reserve the right to deny claims if the seal was opened prior to video evidence, if damage appears intentional, if reported after 24 hours of delivery, or if sufficient unboxing proof is not provided."
         }
     ];
 
@@ -53,6 +58,7 @@ const Returns = () => {
                         <p className="text-black/40 text-[10px] md:text-[11px] font-normal tracking-[0.2em] md:tracking-[0.4em] uppercase max-w-2xl mx-auto leading-loose break-words not-italic">
                             We ensure every bottle meets our standard. Please read our guidelines for returns at <span className="text-black font-bold">kiksultraluxury.com</span>.
                         </p>
+                        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-black/35 font-semibold">Last Updated: December 2026</p>
                     </motion.div>
                 </header>
 

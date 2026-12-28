@@ -95,13 +95,17 @@ const Footer = () => {
             <li><Link to="/terms-conditions" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Terms & Conditions</Link></li>
             <li><Link to="/privacy-policy" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Privacy Policy</Link></li>
             <li>
-              <button
-                type="button"
-                onClick={openCookiePreferences}
-                className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case tracking-normal cursor-pointer p-0 border-0 bg-transparent"
+              <a
+                href="#cookie-settings"
+                role="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openCookiePreferences();
+                }}
+                className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case cursor-pointer"
               >
                 Cookie Settings
-              </button>
+              </a>
             </li>
             <li><Link to="/disclaimer" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">Disclaimer</Link></li>
             <li><Link to="/about" className="text-[12px] md:text-[11px] text-black/60 hover:text-black transition-colors font-medium normal-case">About Us</Link></li>

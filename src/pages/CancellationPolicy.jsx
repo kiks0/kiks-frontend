@@ -20,14 +20,14 @@ const CancellationPolicy = () => {
             content: "For orders cancelled within the allowed window, a full refund will be initiated to your original payment method. The credit should reflect in your account within 5-7 business days."
         },
         {
-            title: "4. Shipped Orders",
+            title: "4. Shipped & Undelivered Orders",
             icon: <Clock size={18} />,
-            content: "If an order has already been dispatched, it cannot be cancelled. In such cases, you may follow our Return Policy once the package is delivered."
+            content: "If an order has already been dispatched, it cannot be cancelled. Upon delivery, damaged, defective, or wrong items remain covered by our Return Policy. Prepaid orders confirmed lost in transit qualify for a full refund."
         },
         {
-            title: "5. Policy Updates",
+            title: "5. Cancellations by KIKS",
             icon: <ShieldAlert size={18} />,
-            content: "Kiks Ultra Luxury reserves the right to modify or cancel any order due to stock unavailability or errors. We will always notify you and provide a full refund in such rare instances."
+            content: "KIKS Ultra Luxury reserves the right to cancel or modify any order due to stock unavailability, pricing errors, or unserviceable delivery zones. We will notify you promptly and issue a full refund to your original payment method."
         }
     ];
 
@@ -53,6 +53,7 @@ const CancellationPolicy = () => {
                         <p className="text-black/40 text-[10px] md:text-[11px] font-normal tracking-[0.2em] md:tracking-[0.4em] uppercase max-w-2xl mx-auto leading-loose break-words not-italic">
                             We respect your choices. Please review our cancellation timeframes at <span className="text-black font-bold">kiksultraluxury.com</span>.
                         </p>
+                        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-black/35 font-semibold">Last Updated: December 2026</p>
                     </motion.div>
                 </header>
 

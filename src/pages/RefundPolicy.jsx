@@ -1,33 +1,38 @@
 import { motion } from 'framer-motion';
-import { RefreshCcw, ShieldCheck, Clock, CheckCircle, Package } from 'lucide-react';
+import { RefreshCcw, ShieldCheck, Clock, CheckCircle, Package, CreditCard } from 'lucide-react';
 import SEO from '../components/SEO';
 
 const RefundPolicy = () => {
     const sections = [
         {
-            title: "1. No Refunds Policy",
+            title: "1. Final Sale & Hygiene Policy",
             icon: <ShieldCheck size={18} />,
-            content: "To maintain our rigorous hygiene and quality standards, all purchases made at KIKS Ultra Luxury are final. We do not offer refunds to original payment methods under any circumstances."
+            content: "To maintain our rigorous hygiene and quality standards, opened, unsealed, or used fragrance purchases made at KIKS Ultra Luxury are final. We do not offer refunds for change of mind or scent preference."
         },
         {
-            title: "2. Defective Replacements",
-            icon: <RefreshCcw size={18} />,
-            content: "While we do not offer refunds, we fully stand by the quality of our products. If you receive a damaged or defective bottle, we will replace it entirely at our own expense."
+            title: "2. Eligible Refund Cases",
+            icon: <CreditCard size={18} />,
+            content: "A full refund to your original payment method is initiated within 5-7 business days only if: (a) an order is cancelled within our eligible pre-dispatch window, (b) KIKS cancels an order due to stock or pricing errors, (c) a prepaid order is confirmed lost in transit, or (d) an approved damaged, defective, or wrong item is out of stock for replacement."
         },
         {
-            title: "3. Claims Window",
+            title: "3. Replacements & Claims Window",
             icon: <Clock size={18} />,
-            content: "You must report any damages or defects within 24 hours of receiving your delivery. Claims made after this strict 24-hour window will not be eligible for replacement."
+            content: "If your order arrives damaged, leaking, factory defective, or with a wrong or missing item, email kiksultraluxury@gmail.com within 24 hours of delivery with your Order ID, an unedited continuous unboxing video, and clear photos."
         },
         {
-            title: "4. Replacement Timeline",
+            title: "4. Replacement Resolution",
+            icon: <RefreshCcw size={18} />,
+            content: "Upon verification, KIKS Ultra Luxury will dispatch a complimentary replacement at no extra charge. If the exact fragrance is unavailable, you may opt for a full refund to your original payment method."
+        },
+        {
+            title: "5. Delivery & Refund Timeline",
             icon: <Package size={18} />,
-            content: "After your claim is approved, a replacement will be processed and shipped. Please expect your replacement delivery to arrive within 4-5 business days."
+            content: "Approved replacement orders are typically delivered within 4-7 business days. Approved refunds are processed back to your original payment method within 5-7 business days, subject to bank timelines."
         },
         {
-            title: "5. Shipping Costs",
+            title: "6. Shipping & Partial COD Terms",
             icon: <CheckCircle size={18} />,
-            content: "For approved defective replacements, KIKS covers all shipping costs. You will never have to pay extra to receive a pristine version of your luxury fragrance."
+            content: "For approved damaged, defective, or wrong-item replacements, KIKS Ultra Luxury covers all shipping costs. If a Partial COD parcel is refused at doorstep or undelivered due to incorrect customer details, the advance deposit is non-refundable to cover two-way logistics."
         }
     ];
 
@@ -53,6 +58,7 @@ const RefundPolicy = () => {
                         <p className="text-black/40 text-[10px] md:text-[11px] font-normal tracking-[0.2em] md:tracking-[0.4em] uppercase max-w-2xl mx-auto leading-loose break-words not-italic">
                             Your satisfaction is our priority. Please review our refund guidelines to ensure a smooth experience at <span className="text-black font-bold">kiksultraluxury.com</span>.
                         </p>
+                        <p className="mt-4 text-[9px] tracking-[0.3em] uppercase text-black/35 font-semibold">Last Updated: December 2026</p>
                     </motion.div>
                 </header>
 
