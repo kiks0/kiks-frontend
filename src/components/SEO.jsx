@@ -4,7 +4,7 @@ import { getFullImageUrl } from '../utils/url';
 
 const BASE_TITLE = "KIKS Ultra Luxury";
 const DEFAULT_DESC = "Experience the essence of elegance with our exclusive collection of handcrafted artisanal fragrances and Extrait de Parfum.";
-const DEFAULT_IMAGE = "https://ik.imagekit.io/kiksultraluxury/kiks_migrated/araambh_1_mh8uqw_g1TE3CSZR.webp";
+const DEFAULT_IMAGE = "https://ik.imagekit.io/kiksultraluxury/kiks_collections/kiks-1793525257673-487277212_np630d_1NmBrg81p.png?updatedAt=1797050936213";
 const BASE_DOMAIN = "https://www.kiksultraluxury.com";
 
 // Helper to set or create a meta tag by name or property
