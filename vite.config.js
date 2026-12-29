@@ -12,10 +12,17 @@ export default defineConfig({
     }
   },
   build: {
-    chunkSizeWarningLimit: 3000,
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        manualChunks: undefined
+        manualChunks: {
+          'motion-vendor': ['framer-motion'],
+          'lenis-vendor': ['lenis'],
+          'swiper-vendor': ['swiper'],
+          'pdf-vendor': ['jspdf', 'jspdf-autotable'],
+          'excel-vendor': ['xlsx'],
+          'i18n-vendor': ['i18next', 'i18next-browser-languagedetector', 'react-i18next']
+        }
       }
     }
   }

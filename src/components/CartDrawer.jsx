@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Snowflake, Gift, Check } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -8,7 +8,10 @@ import { useNavigate } from 'react-router-dom';
 import { getFullImageUrl } from '../utils/url';
 import { formatCurrency } from '../utils/currency';
 import { logClientActivity } from '../utils/clientLogger';
-import { CartChristmasSnow } from './FestiveSnow';
+
+const CartChristmasSnow = lazy(() =>
+  import('./FestiveSnow').then((mod) => ({ default: mod.CartChristmasSnow }))
+);
 
 const CartDrawer = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
@@ -21,6 +24,14 @@ const CartDrawer = ({ isOpen, onClose }) => {
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   const drawerRef = useRef(null);
   const [continueHovered, setContinueHovered] = useState(false);
+  const [festiveSnowEnabled, setFestiveSnowEnabled] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('kiks_festive_snow_enabled');
+      return cached !== null ? cached === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
   const [freeGift, setFreeGift] = useState({
     enabled: true,
     title: 'DIY Snow Lamp',
@@ -58,6 +69,9 @@ const CartDrawer = ({ isOpen, onClose }) => {
               minAmount: data.free_gift_min_amount !== undefined ? Math.max(0, Number(data.free_gift_min_amount) || 0) : 1499,
               imageUrl: data.free_gift_image_url || '',
             });
+            if (data.festive_snow_enabled !== undefined) {
+              setFestiveSnowEnabled(Boolean(data.festive_snow_enabled));
+            }
           }
         })
         .catch(() => {});
@@ -73,6 +87,9 @@ const CartDrawer = ({ isOpen, onClose }) => {
           minAmount: data.free_gift_min_amount !== undefined ? Math.max(0, Number(data.free_gift_min_amount) || 0) : 1499,
           imageUrl: data.free_gift_image_url || '',
         });
+        if (data.festive_snow_enabled !== undefined) {
+          setFestiveSnowEnabled(Boolean(data.festive_snow_enabled));
+        }
       } else {
         syncFreeGiftSettings();
       }
@@ -211,7 +228,11 @@ const CartDrawer = ({ isOpen, onClose }) => {
             className="fixed right-0 top-0 h-[100dvh] w-[85%] sm:w-[80%] max-w-[360px] sm:max-w-[450px] bg-white z-[200000] shadow-2xl flex flex-col font-sans overflow-hidden"
           >
             {/* Full-drawer Christmas Eve realistic snow engine */}
-            <CartChristmasSnow containerRef={drawerRef} isOpen={isOpen} />
+            {festiveSnowEnabled && (
+              <Suspense fallback={null}>
+                <CartChristmasSnow containerRef={drawerRef} isOpen={isOpen} />
+              </Suspense>
+            )}
 
             {/* Header */}
             <div className="p-4 sm:p-6 md:p-8 border-b border-slate-200/80 flex items-center justify-between kiks-cart-frost-header shrink-0 relative z-10">

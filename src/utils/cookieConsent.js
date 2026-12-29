@@ -59,13 +59,6 @@ export const COOKIE_CATEGORIES = [
     locked: false,
     services: [
       {
-        name: 'Experience & Audio Preferences',
-        type: 'Preference',
-        description:
-          'Remembers whether you muted background boutique audio and preserves your display choices.',
-        items: [{ key: 'Audio & Display Settings', duration: 'Persistent' }],
-      },
-      {
         name: 'Delivery & Region Formatting',
         type: 'Preference',
         description:

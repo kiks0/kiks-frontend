@@ -265,12 +265,9 @@ const Admin = () => {
   // Standardized Administrative Database Headers
   const getAdminHeaders = () => ({
     'Content-Type': 'application/json',
-    'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
     'Authorization': `Bearer ${token}`
   });
   const getUploadHeaders = () => ({
-    'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
-    'x-auth-token': token,
     'Authorization': `Bearer ${token}`
   });
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'dashboard'); // dashboard, orders, collections, products, blogs, marketing
@@ -468,6 +465,8 @@ const Admin = () => {
   });
   const [isSavingFreeGift, setIsSavingFreeGift] = useState(false);
   const [isUploadingFreeGiftImage, setIsUploadingFreeGiftImage] = useState(false);
+  const [festiveSnowEnabled, setFestiveSnowEnabled] = useState(true);
+  const [isSavingSnow, setIsSavingSnow] = useState(false);
 
   // Expected Delivery Estimator Settings State
   const [deliverySettings, setDeliverySettings] = useState({
@@ -1108,6 +1107,7 @@ const Admin = () => {
           min_amount: data.free_gift_min_amount !== undefined ? Number(data.free_gift_min_amount) : 1499,
           image_url: data.free_gift_image_url || ''
         });
+        setFestiveSnowEnabled(data.festive_snow_enabled !== undefined ? Boolean(data.festive_snow_enabled) : true);
       }
       if (showcaseRes.ok) setShowcaseProducts(await showcaseRes.json());
       if (galleryRes.ok) setCommunityGallery(await galleryRes.json());
@@ -1308,11 +1308,7 @@ const Admin = () => {
       formData.append('folder', 'kiks_marketing');
       const res = await fetch(`${API_URL}/api/upload`, {
         method: 'POST',
-        headers: {
-          'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
-          'x-auth-token': token,
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getUploadHeaders(),
         body: formData
       });
       if (res.ok) {
@@ -1327,6 +1323,31 @@ const Admin = () => {
       showErrorToast('Network error uploading gift image.');
     } finally {
       setIsUploadingFreeGiftImage(false);
+    }
+  };
+
+  const handleToggleFestiveSnow = async () => {
+    const nextVal = !festiveSnowEnabled;
+    setIsSavingSnow(true);
+    try {
+      const res = await fetch(`${API_URL}/api/settings`, {
+        method: 'PUT',
+        headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ festive_snow_enabled: nextVal })
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        const confirmed = updated.festive_snow_enabled !== undefined ? Boolean(updated.festive_snow_enabled) : nextVal;
+        setFestiveSnowEnabled(confirmed);
+        window.dispatchEvent(new CustomEvent('kiks-settings-updated', { detail: updated }));
+        showSuccessToast(`Festive Snow Effect ${confirmed ? 'Enabled' : 'Disabled'} across storefront.`);
+      } else {
+        showErrorToast('Failed to update Festive Snow setting.');
+      }
+    } catch {
+      showErrorToast('Network error updating Festive Snow setting.');
+    } finally {
+      setIsSavingSnow(false);
     }
   };
 
@@ -1456,7 +1477,7 @@ const Admin = () => {
 
         const uploadRes = await fetch(`${API_URL}/api/upload`, {
           method: 'POST',
-          headers: { 'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5' },
+          headers: getUploadHeaders(),
           body: formData
         });
 
@@ -1770,11 +1791,7 @@ const Admin = () => {
 
       const res = await fetch(`${API_URL}/api/upload`, {
         method: 'POST',
-        headers: {
-          'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
-          'x-auth-token': token,
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getUploadHeaders(),
         body: formData
       });
 
@@ -1873,11 +1890,7 @@ const Admin = () => {
 
       const res = await fetch(`${API_URL}/api/upload`, {
         method: 'POST',
-        headers: {
-          'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
-          'x-auth-token': token,
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getUploadHeaders(),
         body: formData
       });
       const data = await res.json();
@@ -1908,11 +1921,7 @@ const Admin = () => {
 
       const res = await fetch(`${API_URL}/api/upload`, {
         method: 'POST',
-        headers: {
-          'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET || 'kiks_sec_9f81a73b4c2e01d685e94f27301c84b5',
-          'x-auth-token': token,
-          'Authorization': `Bearer ${token}`
-        },
+        headers: getUploadHeaders(),
         body: formData
       });
       const data = await res.json();
@@ -5339,6 +5348,40 @@ const Admin = () => {
                   </div>
                 </section>
 
+                {/* SEASONAL FESTIVE SNOW EFFECT TOGGLE */}
+                <section className="bg-white border border-black/10 p-4 sm:p-8 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[9px] sm:text-[10px] tracking-[0.25em] font-mono text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 uppercase font-bold">
+                          Seasonal Storefront Visuals
+                        </span>
+                        <span className={`text-[8.5px] tracking-widest uppercase font-bold px-2 py-0.5 border ${festiveSnowEnabled ? 'text-emerald-600 bg-emerald-50/60 border-emerald-200' : 'text-neutral-500 bg-neutral-100 border-neutral-200'}`}>
+                          {festiveSnowEnabled ? 'Snow Active' : 'Snow Off'}
+                        </span>
+                      </div>
+                      <h2 className="text-sm sm:text-base md:text-lg font-serif tracking-[0.12em] uppercase text-black flex items-center gap-2">
+                        <Sparkles size={16} /> Festive Snowfall &amp; Button Frost Effect
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-neutral-500 leading-relaxed">
+                        Turn seasonal website &amp; button snowfall ON or OFF anytime without deploying code changes. Turning it OFF removes canvas rendering overhead on customer devices.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleFestiveSnow}
+                      disabled={isSavingSnow}
+                      className={`px-5 py-3 text-[9px] sm:text-[10px] tracking-[0.2em] uppercase font-black transition-all flex-shrink-0 ${
+                        festiveSnowEnabled
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                          : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'
+                      }`}
+                    >
+                      {isSavingSnow ? 'Updating...' : (festiveSnowEnabled ? 'Enabled (Click to Disable)' : 'Disabled (Click to Enable)')}
+                    </button>
+                  </div>
+                </section>
+
                 {/* EXPECTED DELIVERY & PINCODE ZONE ESTIMATOR */}
                 <section className="bg-white border border-black/10 p-4 sm:p-8 md:p-12 shadow-sm relative overflow-hidden">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8 border-b border-black/5 pb-5 sm:pb-6">
@@ -5620,10 +5663,7 @@ const Admin = () => {
                             try {
                               const res = await fetch(`${API_URL}/api/upload`, {
                                 method: 'POST',
-                                headers: {
-                                  'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                  'Authorization': `Bearer ${token}`
-                                },
+                                headers: getUploadHeaders(),
                                 body: formData
                               });
                               const data = await res.json();
@@ -6094,10 +6134,7 @@ const Admin = () => {
                                       try {
                                         const res = await fetch(`${API_URL}/api/upload`, {
                                           method: 'POST',
-                                          headers: {
-                                            'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                            'Authorization': `Bearer ${token}`
-                                          },
+                                          headers: getUploadHeaders(),
                                           body: formData
                                         });
                                         const data = await res.json();
@@ -6145,10 +6182,7 @@ const Admin = () => {
                                   try {
                                     const res = await fetch(`${API_URL}/api/upload`, {
                                       method: 'POST',
-                                      headers: {
-                                        'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                        'Authorization': `Bearer ${token}`
-                                      },
+                                      headers: getUploadHeaders(),
                                       body: formData
                                     });
                                     const data = await res.json();
@@ -6604,10 +6638,7 @@ const Admin = () => {
                                             try {
                                               const res = await fetch(`${API_URL}/api/upload`, {
                                                 method: 'POST',
-                                                headers: {
-                                                  'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                                  'Authorization': `Bearer ${token}`
-                                                },
+                                                headers: getUploadHeaders(),
                                                 body: formData
                                               });
                                               const data = await res.json();
@@ -7100,10 +7131,7 @@ const Admin = () => {
                                       try {
                                         const res = await fetch(`${API_URL}/api/upload`, {
                                           method: 'POST',
-                                          headers: {
-                                            'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                            'Authorization': `Bearer ${token}`
-                                          },
+                                          headers: getUploadHeaders(),
                                           body: formData
                                         });
                                         const data = await res.json();
@@ -7154,10 +7182,7 @@ const Admin = () => {
                                   try {
                                     const res = await fetch(`${API_URL}/api/upload`, {
                                       method: 'POST',
-                                      headers: {
-                                        'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                        'Authorization': `Bearer ${token}`
-                                      },
+                                      headers: getUploadHeaders(),
                                       body: formData
                                     });
                                     const data = await res.json();
@@ -7244,10 +7269,7 @@ const Admin = () => {
                                       try {
                                         const res = await fetch(`${API_URL}/api/upload`, {
                                           method: 'POST',
-                                          headers: {
-                                            'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                            'Authorization': `Bearer ${token}`
-                                          },
+                                          headers: getUploadHeaders(),
                                           body: formData
                                         });
                                         const data = await res.json();
@@ -7294,10 +7316,7 @@ const Admin = () => {
                                   try {
                                     const res = await fetch(`${API_URL}/api/upload`, {
                                       method: 'POST',
-                                      headers: {
-                                        'x-admin-secret': import.meta.env.VITE_ADMIN_SECRET,
-                                        'Authorization': `Bearer ${token}`
-                                      },
+                                      headers: getUploadHeaders(),
                                       body: formData
                                     });
                                     const data = await res.json();

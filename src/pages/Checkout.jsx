@@ -691,14 +691,14 @@ const Checkout = () => {
             const draftOrderId = await placeBackendOrder(null, 'Payment Pending');
             if (!draftOrderId) return; 
 
-            // 2. Create Razorpay Order
+            // 2. Create Razorpay Order (server reads amount directly from the verified draft order)
             const rzpRes = await fetch(`${API_URL}/api/payment/create-order`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
                     ...(token && { 'Authorization': `Bearer ${token}` })
                 },
-                body: JSON.stringify({ amount: amountOnline })
+                body: JSON.stringify({ orderId: draftOrderId })
             });
 
             if (!rzpRes.ok) throw new Error("Failed to initialize secure payment.");
